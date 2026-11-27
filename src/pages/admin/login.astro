@@ -48,6 +48,7 @@ if (isConfigured && Astro.request.method === "POST") {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
     <title>Masuk | Admin</title>
   </head>
   <body>
@@ -117,13 +118,6 @@ if (isConfigured && Astro.request.method === "POST") {
 </html>
 
 <style is:global>
-  @font-face {
-    font-family: "Montserrat Variable";
-    src: url("/fonts/montserrat-latin-wght-normal.woff2") format("woff2-variations");
-    font-weight: 100 900;
-    font-style: normal;
-    font-display: swap;
-  }
   .admin code {
     padding: 1px 6px;
     border-radius: 6px;
