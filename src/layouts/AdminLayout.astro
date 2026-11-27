@@ -97,6 +97,25 @@ const nav = [
       </aside>
 
       <main class="main">
+        <header class="topbar">
+          <div class="brand">
+            <div class="brand-mark">{initials(settings.full_name)}</div>
+            <div style="min-width:0">
+              <div class="brand-name">{settings.full_name}</div>
+              <div class="brand-sub">Panel admin</div>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <a class="btn btn-sm btn-icon" href="/" target="_blank" rel="noopener" aria-label="Lihat situs">
+              <Fragment set:html={icons.globe} />
+            </a>
+            <form method="post" action="/admin/logout">
+              <button class="btn btn-sm btn-icon" type="submit" aria-label="Keluar">
+                <Fragment set:html={icons.logout} />
+              </button>
+            </form>
+          </div>
+        </header>
         <slot />
       </main>
     </div>

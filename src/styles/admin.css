@@ -178,8 +178,9 @@ html.admin {
 
 .main {
   width: 100%;
-  max-width: 1160px;
-  padding: 34px clamp(18px, 4vw, 52px) 80px;
+  max-width: none;
+  min-width: 0;
+  padding: 34px clamp(18px, 3vw, 48px) 80px;
 }
 .page-head {
   display: flex;
@@ -1214,5 +1215,249 @@ details.msg[open] > summary {
 @media (max-width: 860px) {
   .side {
     background: #0b0b0ef2;
+  }
+}
+
+/* =====================================================================
+   Tahap 2: lebih rapi dan responsif
+   ===================================================================== */
+html.admin {
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff22 transparent;
+}
+.admin ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.admin ::-webkit-scrollbar-thumb {
+  background: #ffffff1c;
+  border-radius: 10px;
+  border: 2px solid var(--bg);
+}
+
+/* konten masuk pelan */
+@keyframes adm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.main > *:not(.topbar) {
+  animation: adm-rise 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.main > *:nth-child(3) {
+  animation-delay: 0.05s;
+}
+.main > *:nth-child(4) {
+  animation-delay: 0.1s;
+}
+.main > *:nth-child(n + 5) {
+  animation-delay: 0.15s;
+}
+
+/* kartu angka ringkasan: tiga kartu terpisah */
+.figures {
+  gap: 14px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.figure {
+  position: relative;
+  overflow: hidden;
+  padding: 20px 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: inset 0 1px 0 #ffffff08;
+}
+.figure + .figure {
+  border-left: 1px solid var(--line-strong);
+}
+.figure::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent), transparent 70%);
+  opacity: 0.7;
+}
+
+/* baris daftar */
+.prow {
+  transition: background 0.15s;
+}
+.prow:hover {
+  background: #ffffff05;
+}
+.panel > .prow:first-child {
+  border-radius: 16px 16px 0 0;
+}
+.panel > .prow:last-child {
+  border-radius: 0 0 16px 16px;
+}
+.ptitle:hover {
+  color: var(--accent);
+}
+
+/* bilah simpan menempel di bawah layar supaya selalu terjangkau */
+.stack-v > .savebar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 20;
+  padding: 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--panel) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 18px 50px -20px #000;
+}
+
+/* bilah atas khusus ponsel dan tablet */
+.topbar {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .shell {
+    grid-template-columns: 216px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: -34px calc(-1 * clamp(18px, 3vw, 48px)) 22px;
+    padding: 10px clamp(18px, 3vw, 48px);
+    border-bottom: 1px solid var(--line);
+    background: #08080af2;
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+  .topbar .brand {
+    display: flex;
+    padding: 0;
+  }
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .topbar-actions form {
+    display: contents;
+  }
+  .only-mobile {
+    display: none;
+  }
+  /* menu bawah: tujuh menu, bisa digeser kalau layar sempit */
+  .nav {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 2px;
+  }
+  .nav::-webkit-scrollbar {
+    display: none;
+  }
+  .nav a {
+    flex: 1 0 64px;
+    min-width: 64px;
+    font-size: 10.5px;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .nav a svg {
+    width: 19px;
+    height: 19px;
+  }
+  .nav .count {
+    left: 56%;
+  }
+  .stack-v > .savebar {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .main {
+    padding-top: 34px;
+    padding-bottom: 130px;
+  }
+}
+
+@media (max-width: 640px) {
+  .page-head {
+    align-items: stretch;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .page-head > .btn {
+    width: 100%;
+  }
+  .figures {
+    gap: 8px;
+  }
+  .figure {
+    padding: 14px 12px;
+  }
+  .figure span {
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+  }
+  .panel-head,
+  .panel-body {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .item,
+  .check,
+  details.msg > summary {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .msg-body {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  /* baris dengan tombol aksi (pengalaman, cara kerja, sertifikat): tombol turun ke bawah */
+  .prow {
+    grid-template-columns: minmax(0, 1fr) !important;
+    padding: 14px 16px;
+  }
+  .prow:has(.thumb) {
+    grid-template-columns: 64px minmax(0, 1fr) !important;
+  }
+  .ptitle {
+    white-space: normal;
+  }
+  .prow .actions {
+    flex-wrap: wrap;
+  }
+  .stack-v > .savebar .btn {
+    flex: 1 !important;
+  }
+  .toast {
+    width: calc(100% - 32px);
+    justify-content: center;
+  }
+  .login-card {
+    padding: 24px;
+  }
+}
+
+@media (min-width: 1500px) {
+  .cols {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   }
 }
