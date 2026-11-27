@@ -7,7 +7,7 @@ import { initials } from "@/lib/format";
 
 interface Props {
   title: string;
-  active: "overview" | "projects" | "experience" | "messages" | "settings";
+  active: "overview" | "projects" | "experience" | "process" | "certificates" | "messages" | "settings";
 }
 
 const { title, active } = Astro.props;
@@ -32,6 +32,8 @@ const nav = [
   { key: "overview", href: "/admin", label: "Ringkasan", icon: icons.overview },
   { key: "projects", href: "/admin/projects", label: "Proyek", icon: icons.projects },
   { key: "experience", href: "/admin/experience", label: "Pengalaman", icon: icons.briefcase },
+  { key: "process", href: "/admin/process", label: "Cara kerja", icon: icons.steps },
+  { key: "certificates", href: "/admin/certificates", label: "Sertifikat", icon: icons.award },
   { key: "messages", href: "/admin/messages", label: "Pesan", icon: icons.messages },
   { key: "settings", href: "/admin/settings", label: "Profil", icon: icons.settings },
 ] as const;

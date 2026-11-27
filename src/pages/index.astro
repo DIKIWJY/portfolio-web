@@ -2,25 +2,37 @@
 import Layout from "@/layouts/Layout.astro";
 import Nav from "@/components/nav.astro";
 import Home from "@/components/home.astro";
-import Projects from "@/components/projects.astro";
 import About from "@/components/about.astro";
+import Process from "@/components/process.astro";
+import Projects from "@/components/projects.astro";
 import Experience from "@/components/experience.astro";
+import Certificates from "@/components/certificates.astro";
 import Contact from "@/components/contact.astro";
 import Footer from "@/components/footer.astro";
-import { getExperiences, getProjects, getSettings } from "@/lib/data";
-import { techIcons } from "@/lib/techIcons";
+import {
+  featuredFirst,
+  getCertificates,
+  getExperiences,
+  getProcessSteps,
+  getProjects,
+  getSettings,
+} from "@/lib/data";
 
-const [settings, projects, experiences] = await Promise.all([
+const [settings, allProjects, experiences, steps, certificates] = await Promise.all([
   getSettings(),
   getProjects(),
   getExperiences(),
+  getProcessSteps(),
+  getCertificates(),
 ]);
 
-// Ikon teknologi diambil dari keahlian dan stack proyek yang benar-benar tercantum.
-const techs = techIcons([
+const projects = featuredFirst(allProjects);
+
+// Logo teknologi diambil dari keahlian dan stack proyek yang benar-benar tercantum.
+const techNames = [
   ...settings.skills.flatMap((g) => g.items),
-  ...projects.flatMap((p) => p.stack),
-]);
+  ...allProjects.flatMap((p) => p.stack),
+];
 
 // Cache singkat di CDN Vercel: cepat untuk pengunjung, perubahan admin tetap terlihat dalam hitungan detik.
 Astro.response.headers.set(
@@ -29,12 +41,20 @@ Astro.response.headers.set(
 );
 ---
 
-<Layout settings={settings} image={projects.find((p) => p.cover_url)?.cover_url}>
-  <Nav hasExperience={experiences.length > 0} cvUrl={settings.cv_url} />
-  <Home settings={settings} techs={techs} />
-  <Projects projects={projects} settings={settings} />
-  <About settings={settings} />
-  <Experience items={experiences} />
-  <Contact settings={settings} />
+<Layout settings={settings} image={allProjects.find((p) => p.cover_url)?.cover_url}>
+  <Nav
+    settings={settings}
+    hasExperience={experiences.length > 0}
+    hasCerts={certificates.length > 0}
+  />
+  <main>
+    <Home settings={settings} techNames={techNames} />
+    <About settings={settings} />
+    <Process steps={steps} settings={settings} />
+    <Projects projects={projects} settings={settings} />
+    <Experience items={experiences} />
+    <Certificates items={certificates} />
+    <Contact settings={settings} />
+  </main>
   <Footer settings={settings} />
 </Layout>

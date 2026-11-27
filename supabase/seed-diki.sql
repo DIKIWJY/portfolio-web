@@ -1,6 +1,7 @@
 -- =====================================================================
--- Data awal portofolio: Diki (diambil dari CV_ATS_DIKI_3.pdf)
--- Cara pakai: jalankan supabase/schema.sql dulu, lalu tempel seluruh file
+-- Data awal portofolio: Diki (dari CV_ATS_DIKI_3.pdf dan tampilan artifact)
+-- Cara pakai: jalankan supabase/schema.sql (instalasi baru) atau
+-- supabase/migration-tampilan-baru.sql (database yang sudah berjalan) dulu, lalu tempel seluruh file
 -- ini di Supabase -> SQL Editor -> New query -> Run.
 -- Aman dijalankan ulang: pengaturan ditimpa, proyek diperbarui lewat slug,
 -- pengalaman dengan perusahaan yang sama diganti. Data lain tidak disentuh.
@@ -54,3 +55,60 @@ update public.site_settings set
   github_url = 'https://github.com/DIKIWJY/',
   linkedin_url = 'https://www.linkedin.com/in/diki-5603032b1/'
 where id = 1;
+
+-- =====================================================================
+-- Tampilan baru: pengaturan tambahan, cara kerja, dan sertifikat.
+-- Jalankan migration-tampilan-baru.sql dulu (menambah kolom dan tabel baru).
+-- Nomor WhatsApp sengaja dikosongkan: isi lewat /admin/settings supaya
+-- tombol WhatsApp aktif. Foto ID card juga diunggah dari sana.
+-- =====================================================================
+
+update public.site_settings set
+  typed_words = 'Golang, Next.js, PostgreSQL, Figma',
+  process_title = 'Dari masalah ke sistem yang dipakai',
+  process_lede = 'Cara kerja yang sama saya pakai di setiap proyek, dari dinas pemerintahan sampai BUMN.',
+  contact_heading = 'Let''s build something useful together.',
+  contact_copy = 'Saya terbuka untuk peran Full-Stack Developer. Cara tercepat adalah chat langsung lewat WhatsApp, tanpa perlu mengisi form.'
+where id = 1;
+
+-- Kerja praktik di PT Pupuk Sriwidjaja ditandai sedang berjalan.
+update public.experiences set is_current = true where company = 'PT Pupuk Sriwidjaja Palembang';
+
+-- Cara kerja
+delete from public.process_steps where title in ('Pahami masalahnya','Rancang tampilannya','Bangun sistemnya','Rilis dan rawat');
+
+insert into public.process_steps (title, body, tools, published, sort_order) values
+  ('Pahami masalahnya', 'Wawancara pengguna, petakan alur kerja, lalu tuangkan ke use case dan ERD sebelum menulis kode.', array['Draw.io','Bizagi Modeler']::text[], true, 0),
+  ('Rancang tampilannya', 'Wireframe dan prototipe di Figma, divalidasi dulu dengan pengguna supaya tidak bongkar ulang.', array['Figma','Tailwind CSS']::text[], true, 1),
+  ('Bangun sistemnya', 'Backend dan API yang rapi, frontend yang responsif, data tersimpan aman dan mudah dilacak.', array['Golang','Gin','GORM','Laravel','Next.js']::text[], true, 2),
+  ('Rilis dan rawat', 'Uji, deploy, pantau, lalu perbaiki berdasarkan masukan nyata dari pengguna di lapangan.', array['PostgreSQL','Docker','MinIO','Git']::text[], true, 3);
+
+-- Sertifikat dan penghargaan (gambar sertifikat diunggah dari /admin/certificates)
+delete from public.certificates where title in (
+  'Juara Harapan 1 Mini Hackathon KST PTKIN 2025',
+  'Juara 3 Lomba Digital Poster Tingkat Nasional WPS Fair Polsri 2025',
+  'Juara Harapan 3 Kompetisi Poster dan Infografis KST PTKIN 2025',
+  'Mahasiswa Berprestasi Non Akademik Tingkat Fakultas',
+  'Proyek Terbaik Bootcamp Laravel Web Developer Batch 68',
+  'Peserta Terbaik Bootcamp Laravel Web Developer Batch 68',
+  'Cybersecurity for Businesses - The Fundamental Edition',
+  'Spec-Driven Development dengan Kiro',
+  'Belajar Dasar Cloud dan Gen AI di AWS',
+  'Belajar Back-End Pemula dengan JavaScript',
+  'Belajar Dasar Pemrograman JavaScript',
+  'Bootcamp Laravel Web Development'
+);
+
+insert into public.certificates (title, issuer, issued_at, kind, description, published, sort_order) values
+  ('Juara Harapan 1 Mini Hackathon KST PTKIN 2025', 'FORDEK Fakultas Sains dan Teknologi PTKIN se-Indonesia', 'September 2025', 'Penghargaan', 'Lomba mini hackathon tingkat nasional bertema Islamic Apps & Web. Tim membangun HalGo (Halal Go), aplikasi web berbasis PHP (CodeIgniter).', true, 0),
+  ('Juara 3 Lomba Digital Poster Tingkat Nasional WPS Fair Polsri 2025', 'Warta Politeknik Sriwijaya (WPS POLSRI)', 'Oktober 2025', 'Penghargaan', 'Poster digital berjudul "Modernisasi Berjiwa Nusantara" dengan subtema digitalisasi.', true, 1),
+  ('Juara Harapan 3 Kompetisi Poster dan Infografis KST PTKIN 2025', 'FORDEK Fakultas Sains dan Teknologi PTKIN se-Indonesia', '2025', 'Penghargaan', 'Poster tingkat nasional berjudul "Eco Masjid Digital".', true, 2),
+  ('Mahasiswa Berprestasi Non Akademik Tingkat Fakultas', 'Fakultas Sains dan Teknologi UIN Raden Fatah Palembang', 'Desember 2025', 'Penghargaan', 'Terpilih atas capaian di bidang non akademik selama masa studi.', true, 3),
+  ('Proyek Terbaik Bootcamp Laravel Web Developer Batch 68', 'Sanbercode', 'Agustus 2025', 'Penghargaan', 'ReviewBook, aplikasi web review buku berbasis Laravel, terpilih sebagai proyek terbaik.', true, 4),
+  ('Peserta Terbaik Bootcamp Laravel Web Developer Batch 68', 'Sanbercode', 'Agustus 2025', 'Penghargaan', 'Diumumkan melalui kanal Instagram resmi Sanbercode.', true, 5),
+  ('Cybersecurity for Businesses - The Fundamental Edition', 'EC-Council (CodeRed)', 'November 2026', 'Pelatihan', 'Dasar keamanan siber: mitigasi risiko ancaman digital dan perlindungan aset informasi.', true, 6),
+  ('Spec-Driven Development dengan Kiro', 'Dicoding Indonesia', 'April 2026', 'Pelatihan', 'Spesifikasi aplikasi dari requirements, design, sampai task, dengan alur kerja berbantuan AI.', true, 7),
+  ('Belajar Dasar Cloud dan Gen AI di AWS', 'Dicoding Indonesia', 'Februari 2026', 'Pelatihan', 'EC2, S3, DynamoDB, IAM, CloudWatch, serta dasar machine learning dan generative AI.', true, 8),
+  ('Belajar Back-End Pemula dengan JavaScript', 'Dicoding Indonesia', 'Maret 2026', 'Pelatihan', 'RESTful API dengan Node.js dan Hapi, deployment ke Amazon EC2, pengujian dengan Postman.', true, 9),
+  ('Belajar Dasar Pemrograman JavaScript', 'Dicoding Indonesia', 'Februari 2026', 'Pelatihan', 'Struktur data, OOP dan functional programming, modul ES, serta asynchronous dengan async-await.', true, 10),
+  ('Bootcamp Laravel Web Development', 'Sanbercode', 'Juli 2025', 'Pelatihan', 'PHP OOP, MySQL dan ERD, Git, serta Laravel: MVC, migration, Eloquent ORM, CRUD, dan deployment.', true, 11);

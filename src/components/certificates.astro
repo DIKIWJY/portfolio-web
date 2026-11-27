@@ -1,0 +1,191 @@
+---
+import { safeUrl } from "@/lib/format";
+import { ico } from "@/lib/siteIcons";
+import { CERT_KINDS, type Certificate } from "@/lib/types";
+
+interface Props {
+  items: Certificate[];
+}
+const { items } = Astro.props;
+
+const awards = items.filter((c) => c.kind === "Penghargaan").length;
+const kinds = CERT_KINDS.filter((k) => items.some((c) => c.kind === k));
+const emblem = (kind: string) => (kind === "Penghargaan" ? ico.award : ico.book);
+---
+
+{
+  items.length > 0 && (
+    <section id="certificates" class="sec certs">
+      <div class="wrap">
+        <header class="sec-head">
+          <div>
+            <span class="eyebrow rv">Recognition</span>
+            <h2 class="h2 split">Sertifikat &amp; penghargaan</h2>
+          </div>
+          <div class="cert-stats rv">
+            {awards > 0 && (
+              <span><b data-count>{awards}</b> penghargaan</span>
+            )}
+            <span><b data-count>{items.length}</b> total</span>
+          </div>
+        </header>
+
+        {kinds.length > 1 && (
+          <div class="cert-tabs rv" role="tablist" aria-label="Saring menurut jenis">
+            <button type="button" role="tab" aria-selected="true" data-cert-filter="all">
+              Semua <span>{items.length}</span>
+            </button>
+            {kinds.map((k) => (
+              <button type="button" role="tab" aria-selected="false" data-cert-filter={k}>
+                {k} <span>{items.filter((c) => c.kind === k).length}</span>
+              </button>
+            ))}
+            <i class="cert-tab-ind" aria-hidden="true"></i>
+          </div>
+        )}
+
+        <ul class="cert-grid" data-cert-grid>
+          {items.map((c, i) => {
+            const verify = safeUrl(c.verify_url);
+            const gold = c.kind === "Penghargaan";
+            return (
+              <li class="cert-card spot rv" data-kind={c.kind} style={`--d:${((i % 3) * 0.06).toFixed(2)}s`}>
+                <div class:list={["cert-media", { has: Boolean(c.image_url) }]}>
+                  {c.image_url ? (
+                    <button
+                      type="button"
+                      class="cert-open"
+                      data-cert-open={c.image_url}
+                      data-cert-title={c.title}
+                      aria-label={`Lihat sertifikat ${c.title}`}
+                    >
+                      <img src={c.image_url} alt="" loading="lazy" decoding="async" />
+                      <span class="cert-zoom"><Fragment set:html={ico.zoom} /> Lihat</span>
+                    </button>
+                  ) : (
+                    <span class="cert-emblem" aria-hidden="true">
+                      <Fragment set:html={emblem(c.kind)} />
+                    </span>
+                  )}
+                  <span class:list={["cert-kind", { gold }]}>{c.kind}</span>
+                </div>
+                <div class="cert-body">
+                  <h3>{c.title}</h3>
+                  <p class="cert-meta">
+                    {c.issuer && <span>{c.issuer}</span>}
+                    {c.issued_at && <span class="mono">{c.issued_at}</span>}
+                  </p>
+                  {c.description && <p class="cert-desc">{c.description}</p>}
+                  {(c.image_url || verify) && (
+                    <div class="cert-actions">
+                      {c.image_url && (
+                        <button type="button" class="link-arrow" data-cert-open={c.image_url} data-cert-title={c.title}>
+                          Lihat sertifikat <Fragment set:html={ico.arrow} />
+                        </button>
+                      )}
+                      {verify && (
+                        <a class="link-plain" href={verify} target="_blank" rel="noopener noreferrer">
+                          Verifikasi <Fragment set:html={ico.arrowUpRight} />
+                        </a>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+
+        {items.length > 6 && (
+          <div class="cert-more">
+            <button type="button" class="vbtn vbtn-ghost" data-cert-more>
+              Tampilkan semua ({items.length}) <Fragment set:html={ico.arrow} />
+            </button>
+          </div>
+        )}
+      </div>
+
+      <dialog class="cert-lb" id="cert-lb" aria-label="Pratinjau sertifikat">
+        <form method="dialog" class="cert-lb-in">
+          <img alt="" id="cert-lb-img" />
+          <p id="cert-lb-cap"></p>
+          <button class="cert-lb-x" aria-label="Tutup">×</button>
+        </form>
+      </dialog>
+    </section>
+  )
+}
+
+<script>
+  const grid = document.querySelector<HTMLElement>("[data-cert-grid]");
+  if (grid) {
+    const cards = Array.from(grid.querySelectorAll<HTMLElement>(".cert-card"));
+    const more = document.querySelector<HTMLElement>("[data-cert-more]");
+    let filter = "all";
+    let expanded = false;
+
+    const apply = () => {
+      let shown = 0;
+      let total = 0;
+      for (const c of cards) {
+        const match = filter === "all" || c.dataset.kind === filter;
+        if (match) total++;
+        const visible = match && (expanded || shown < 6);
+        if (visible) shown++;
+        c.hidden = !visible;
+        if (visible) c.classList.add("in");
+      }
+      if (more?.parentElement) more.parentElement.hidden = expanded || total <= 6;
+    };
+
+    const tabs = Array.from(document.querySelectorAll<HTMLElement>("[data-cert-filter]"));
+    const ind = document.querySelector<HTMLElement>(".cert-tab-ind");
+    const moveInd = (t: HTMLElement) => {
+      if (!ind) return;
+      ind.style.width = `${t.offsetWidth}px`;
+      ind.style.transform = `translateX(${t.offsetLeft}px)`;
+    };
+    tabs.forEach((t) =>
+      t.addEventListener("click", () => {
+        filter = t.dataset.certFilter ?? "all";
+        tabs.forEach((x) => x.setAttribute("aria-selected", String(x === t)));
+        moveInd(t);
+        grid.animate(
+          [
+            { opacity: 0.4, transform: "translateY(6px)" },
+            { opacity: 1, transform: "none" },
+          ],
+          { duration: 320, easing: "cubic-bezier(.16,1,.3,1)" },
+        );
+        apply();
+      }),
+    );
+    const sel = tabs.find((t) => t.getAttribute("aria-selected") === "true");
+    if (sel) requestAnimationFrame(() => moveInd(sel));
+    addEventListener("resize", () => {
+      const s = tabs.find((t) => t.getAttribute("aria-selected") === "true");
+      if (s) moveInd(s);
+    });
+    more?.addEventListener("click", () => {
+      expanded = true;
+      apply();
+    });
+    apply();
+
+    const dlg = document.getElementById("cert-lb") as HTMLDialogElement | null;
+    const img = document.getElementById("cert-lb-img") as HTMLImageElement | null;
+    const cap = document.getElementById("cert-lb-cap");
+    document.querySelectorAll<HTMLElement>("[data-cert-open]").forEach((b) =>
+      b.addEventListener("click", () => {
+        if (!dlg || !img || !cap) return;
+        img.src = b.dataset.certOpen ?? "";
+        img.alt = b.dataset.certTitle ?? "";
+        cap.textContent = b.dataset.certTitle ?? "";
+        dlg.showModal();
+      }),
+    );
+    dlg?.addEventListener("click", (e) => {
+      if (e.target === dlg) dlg.close();
+    });
+  }
+</script>

@@ -1,0 +1,88 @@
+---
+import { safeUrl } from "@/lib/format";
+import { ico } from "@/lib/siteIcons";
+import { techLogo } from "@/lib/techLogos";
+import type { Project } from "@/lib/types";
+
+interface Props {
+  projects: Project[];
+  /** Nomor "01 / NN" dihitung dari total di halaman ini. */
+  total?: number;
+}
+const { projects, total = projects.length } = Astro.props;
+
+const pad = (n: number) => String(n).padStart(2, "0");
+---
+
+<ol class="stack-list" data-stack style={`--count:${projects.length}`}>
+  {
+    projects.map((p, i) => {
+      const repo = safeUrl(p.repo_url);
+      const demo = safeUrl(p.demo_url);
+      const status = [p.status, p.year].filter(Boolean).join(" · ");
+      const cover = p.cover_url || "/placeholder-cover.svg";
+      const href = `/projects/${p.slug}`;
+      return (
+        <li class="stack-item" style={`--i:${i}`}>
+          <article class="stack-card">
+            <a class="sc-media" href={href} tabindex="-1" aria-hidden="true">
+              <img
+                src={cover}
+                alt=""
+                width="1200"
+                height="750"
+                loading={i < 2 ? "eager" : "lazy"}
+                decoding="async"
+              />
+            </a>
+            <div class="sc-body">
+              <div class="sc-top">
+                <span class="sc-n mono">{pad(i + 1)} / {pad(total)}</span>
+                {status && <span class:list={["sc-status", { live: p.status === "Deployed" }]}>{status}</span>}
+              </div>
+              <h3><a href={href}>{p.title}</a></h3>
+              {p.role && <p class="sc-role">{p.role}</p>}
+              {p.summary && <p class="sc-sum">{p.summary}</p>}
+              {
+                p.stack.length > 0 && (
+                  <ul class="sc-logos">
+                    {p.stack.slice(0, 8).map((s) => {
+                      const logo = techLogo(s);
+                      return logo ? (
+                        <li style={`--c:${logo.color}`} title={logo.name}>
+                          <svg viewBox="0 0 24 24" aria-hidden="true" set:html={logo.inner} />
+                          <span>{logo.name}</span>
+                        </li>
+                      ) : (
+                        <li title={s}><span>{s}</span></li>
+                      );
+                    })}
+                  </ul>
+                )
+              }
+              <div class="sc-foot">
+                <a class="vbtn vbtn-primary" href={href}>
+                  Lihat studi kasus <Fragment set:html={ico.arrow} />
+                </a>
+                {
+                  demo && (
+                    <a class="vbtn vbtn-ghost" href={demo} target="_blank" rel="noopener noreferrer">
+                      <Fragment set:html={ico.arrowUpRight} /> Demo
+                    </a>
+                  )
+                }
+                {
+                  repo && (
+                    <a class="vbtn vbtn-ghost" href={repo} target="_blank" rel="noopener noreferrer">
+                      <Fragment set:html={ico.code} /> Kode
+                    </a>
+                  )
+                }
+              </div>
+            </div>
+          </article>
+        </li>
+      );
+    })
+  }
+</ol>

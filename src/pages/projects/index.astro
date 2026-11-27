@@ -2,10 +2,21 @@
 import Layout from "@/layouts/Layout.astro";
 import Nav from "@/components/nav.astro";
 import Footer from "@/components/footer.astro";
-import ProjectCard from "@/components/ProjectCard.astro";
-import { featuredFirst, getProjects, getSettings } from "@/lib/data";
+import ProjectStack from "@/components/ProjectStack.astro";
+import {
+  featuredFirst,
+  getCertificates,
+  getExperiences,
+  getProjects,
+  getSettings,
+} from "@/lib/data";
 
-const [settings, all] = await Promise.all([getSettings(), getProjects()]);
+const [settings, all, experiences, certificates] = await Promise.all([
+  getSettings(),
+  getProjects(),
+  getExperiences(),
+  getCertificates(),
+]);
 const projects = featuredFirst(all);
 
 Astro.response.headers.set(
@@ -16,29 +27,34 @@ Astro.response.headers.set(
 
 <Layout
   title="Projects"
-  description={`Selected projects by ${settings.full_name}.`}
+  description={`Proyek pilihan ${settings.full_name}.`}
   settings={settings}
 >
-  <Nav prefix="/" cvUrl={settings.cv_url} />
-  <main class="max-w-5xl mx-auto text-[var(--white)] pt-8 md:pt-32 pb-16">
-    <h1 class="display text-4xl md:text-5xl leading-[1.1] mb-3">Projects</h1>
-    <p class="text-[var(--white-icon)] mb-12 max-w-[55ch]">
-      A selection of things I've built, with the problem each one solved.
-    </p>
+  <Nav
+    settings={settings}
+    prefix="/"
+    current="projects"
+    hasExperience={experiences.length > 0}
+    hasCerts={certificates.length > 0}
+  />
+  <main class="page">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a><span>/</span><span>Projects</span>
+      </nav>
+      <header class="pd-head">
+        <h1 class="split">Projects</h1>
+        <p class="lead rv">Beberapa hal yang pernah saya bangun, lengkap dengan masalah yang diselesaikan tiap proyek.</p>
+      </header>
 
-    {
-      projects.length === 0 ? (
-        <p class="text-[var(--white-icon)] border border-dashed border-[var(--white-icon-tr)] rounded-xl p-10 text-center">
-          Projects will appear here soon.
-        </p>
-      ) : (
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-12">
-          {projects.map((p, i) => (
-            <ProjectCard project={p} index={i} />
-          ))}
-        </div>
-      )
-    }
+      {
+        projects.length === 0 ? (
+          <p class="empty-note">Proyek akan tampil di sini segera.</p>
+        ) : (
+          <ProjectStack projects={projects} />
+        )
+      }
+    </div>
   </main>
   <Footer settings={settings} />
 </Layout>

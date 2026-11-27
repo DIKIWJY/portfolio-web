@@ -1,5 +1,13 @@
 import { getPublicClient } from "./supabase";
-import type { Experience, Highlight, Project, SiteSettings, SkillGroup } from "./types";
+import type {
+  Certificate,
+  Experience,
+  Highlight,
+  ProcessStep,
+  Project,
+  SiteSettings,
+  SkillGroup,
+} from "./types";
 
 /** Dipakai saat Supabase belum diatur atau tabel masih kosong. */
 export const DEFAULT_SETTINGS: SiteSettings = {
@@ -16,6 +24,13 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   about: "",
   highlights: [],
   skills: [],
+  whatsapp: "",
+  avatar_url: "",
+  typed_words: "",
+  contact_heading: "",
+  contact_copy: "",
+  process_title: "",
+  process_lede: "",
 };
 
 /** Jaga-jaga kalau isi jsonb di database tidak sesuai bentuk yang diharapkan. */
@@ -117,6 +132,40 @@ export async function getExperiences(): Promise<Experience[]> {
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: false });
     return (data ?? []) as Experience[];
+  } catch {
+    return [];
+  }
+}
+
+/** Langkah cara kerja yang terbit, urut sesuai pengaturan admin. */
+export async function getProcessSteps(): Promise<ProcessStep[]> {
+  const db = getPublicClient();
+  if (!db) return [];
+  try {
+    const { data } = await db
+      .from("process_steps")
+      .select("*")
+      .eq("published", true)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true });
+    return (data ?? []) as ProcessStep[];
+  } catch {
+    return [];
+  }
+}
+
+/** Sertifikat dan penghargaan yang terbit, urut sesuai pengaturan admin. */
+export async function getCertificates(): Promise<Certificate[]> {
+  const db = getPublicClient();
+  if (!db) return [];
+  try {
+    const { data } = await db
+      .from("certificates")
+      .select("*")
+      .eq("published", true)
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true });
+    return (data ?? []) as Certificate[];
   } catch {
     return [];
   }

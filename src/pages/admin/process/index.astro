@@ -1,0 +1,121 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { icons } from "@/lib/icons";
+import { moveRow } from "@/lib/admin";
+import type { ProcessStep } from "@/lib/types";
+
+const { supabase } = Astro.locals;
+
+if (Astro.request.method === "POST") {
+  const fd = await Astro.request.formData();
+  const action = String(fd.get("action") ?? "");
+  const id = String(fd.get("id") ?? "");
+  if (id) {
+    if (action === "move") {
+      await moveRow(supabase, "process_steps", id, fd.get("dir") === "up" ? "up" : "down");
+      return Astro.redirect("/admin/process?ok=project-moved");
+    }
+    if (action === "toggle") {
+      await supabase.from("process_steps").update({ published: fd.get("value") === "true" }).eq("id", id);
+      return Astro.redirect("/admin/process?ok=project-toggled");
+    }
+    if (action === "delete") {
+      await supabase.from("process_steps").delete().eq("id", id);
+      return Astro.redirect("/admin/process?ok=process-deleted");
+    }
+  }
+}
+
+const { data } = await supabase
+  .from("process_steps")
+  .select("*")
+  .order("sort_order", { ascending: true })
+  .order("created_at", { ascending: true });
+const items = (data ?? []) as ProcessStep[];
+---
+
+<AdminLayout title="Cara kerja" active="process">
+  <div class="page-head">
+    <div>
+      <h1>Cara kerja</h1>
+      <p class="lede">Kartu bernomor di bagian "Cara kerja" beranda. Urutan di sini sama dengan nomor 01, 02, dan seterusnya. Judul dan kalimat pengantar bagian ini diubah di menu Profil.</p>
+    </div>
+    <a class="btn btn-primary" href="/admin/process/new">
+      <Fragment set:html={icons.plus} />
+      Tambah langkah
+    </a>
+  </div>
+
+  <section class="panel">
+    {
+      items.length === 0 ? (
+        <div class="empty">
+          <strong>Belum ada langkah</strong>
+          <span>Bagian "Cara kerja" disembunyikan sampai ada minimal satu langkah yang tampil. Empat langkah biasanya pas.</span>
+          <a class="btn btn-primary" href="/admin/process/new">
+            <Fragment set:html={icons.plus} />
+            Tambah langkah pertama
+          </a>
+        </div>
+      ) : (
+        items.map((x, i) => (
+          <div class="prow" style="grid-template-columns:minmax(0,1fr) auto">
+            <div style="min-width:0">
+              <a class="ptitle" href={`/admin/process/${x.id}`} style="display:block">
+                <span class="muted" style="font-weight:400">{String(i + 1).padStart(2, "0")}</span> {x.title}
+              </a>
+              <div class="pmeta">
+                <form method="post" style="display:contents">
+                  <input type="hidden" name="action" value="toggle" />
+                  <input type="hidden" name="id" value={x.id} />
+                  <input type="hidden" name="value" value={String(!x.published)} />
+                  <button class:list={["pill", "toggle-pill", { live: x.published }]} type="submit" title={x.published ? "Klik untuk sembunyikan" : "Klik untuk tampilkan"}>
+                    {x.published ? "Tampil" : "Draf"}
+                  </button>
+                </form>
+                {x.tools.length > 0 && <span>{x.tools.join(", ")}</span>}
+              </div>
+            </div>
+            <div class="actions">
+              <form method="post">
+                <input type="hidden" name="action" value="move" />
+                <input type="hidden" name="id" value={x.id} />
+                <input type="hidden" name="dir" value="up" />
+                <button class="btn btn-icon" type="submit" aria-label="Naikkan" disabled={i === 0}>
+                  <Fragment set:html={icons.up} />
+                </button>
+              </form>
+              <form method="post">
+                <input type="hidden" name="action" value="move" />
+                <input type="hidden" name="id" value={x.id} />
+                <input type="hidden" name="dir" value="down" />
+                <button class="btn btn-icon" type="submit" aria-label="Turunkan" disabled={i === items.length - 1}>
+                  <Fragment set:html={icons.down} />
+                </button>
+              </form>
+              <a class="btn btn-sm" href={`/admin/process/${x.id}`}>
+                <Fragment set:html={icons.edit} />
+                Edit
+              </a>
+              <form method="post" data-confirm={`Hapus langkah "${x.title}"?`}>
+                <input type="hidden" name="action" value="delete" />
+                <input type="hidden" name="id" value={x.id} />
+                <button class="btn btn-icon btn-danger" type="submit" aria-label={`Hapus ${x.title}`}>
+                  <Fragment set:html={icons.trash} />
+                </button>
+              </form>
+            </div>
+          </div>
+        ))
+      )
+    }
+  </section>
+</AdminLayout>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>("form[data-confirm]").forEach((form) => {
+    form.addEventListener("submit", (e) => {
+      if (!confirm(form.dataset.confirm ?? "Yakin?")) e.preventDefault();
+    });
+  });
+</script>

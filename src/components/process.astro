@@ -1,0 +1,51 @@
+---
+import { stepIcons } from "@/lib/siteIcons";
+import type { ProcessStep, SiteSettings } from "@/lib/types";
+
+interface Props {
+  steps: ProcessStep[];
+  settings: SiteSettings;
+}
+const { steps, settings } = Astro.props;
+
+const title = settings.process_title || "Cara saya bekerja";
+---
+
+{
+  steps.length > 0 && (
+    <section id="process" class="sec process">
+      <div class="wrap">
+        <header class="sec-head">
+          <div>
+            <span class="eyebrow rv">How I work</span>
+            <h2 class="h2 split">{title}</h2>
+          </div>
+          {settings.process_lede && <p class="sec-lede rv">{settings.process_lede}</p>}
+        </header>
+        <div class="steps-wrap">
+          <span class="steps-line" aria-hidden="true"><i></i></span>
+          <ol class="steps" data-steps>
+            {steps.map((s, i) => {
+              const n = String(i + 1).padStart(2, "0");
+              return (
+                <li class="step card spot rv" data-n={n} style={`--d:${(i * 0.09).toFixed(2)}s`}>
+                  <span class="step-big" aria-hidden="true">{n}</span>
+                  <div class="step-top">
+                    <span class="step-ic"><Fragment set:html={stepIcons[i % stepIcons.length]} /></span>
+                  </div>
+                  <h3>{s.title}</h3>
+                  {s.body && <p>{s.body}</p>}
+                  {s.tools.length > 0 && (
+                    <ul class="chips">
+                      {s.tools.map((t) => <li class="chip">{t}</li>)}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </div>
+    </section>
+  )
+}

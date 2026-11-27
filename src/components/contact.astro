@@ -1,4 +1,7 @@
 ---
+import { safeUrl } from "@/lib/format";
+import { ico } from "@/lib/siteIcons";
+import { firstName, prettyUrl, waDigits, waDisplay, waLink } from "@/lib/site";
 import type { SiteSettings } from "@/lib/types";
 
 interface Props {
@@ -6,118 +9,182 @@ interface Props {
 }
 const { settings } = Astro.props;
 
-const field =
-  "px-4 py-3 bg-[color:var(--panel)] text-[var(--white)] placeholder:text-[color:var(--ph)] border border-[var(--white-icon-tr)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--sec)] w-full";
+const name = firstName(settings.full_name);
+const github = safeUrl(settings.github_url);
+const linkedin = safeUrl(settings.linkedin_url);
+const wa = waDigits(settings.whatsapp);
+const waHref = wa ? waLink(wa, `Halo ${name}, saya melihat portofolio Anda dan ingin berdiskusi.`) : "";
+const heading = settings.contact_heading || "Let's build something useful together.";
+const copy =
+  settings.contact_copy ||
+  (wa
+    ? "Cara tercepat adalah chat langsung lewat WhatsApp, tanpa perlu mengisi form."
+    : "Tinggalkan pesan lewat form, saya balas lewat email.");
+
+const methods = [
+  settings.email && {
+    label: "Email",
+    value: settings.email,
+    href: `mailto:${settings.email}`,
+    icon: ico.mail,
+    external: false,
+  },
+  linkedin && {
+    label: "LinkedIn",
+    value: prettyUrl(linkedin),
+    href: linkedin,
+    icon: ico.linkedin,
+    external: true,
+  },
+  github && {
+    label: "GitHub",
+    value: prettyUrl(github),
+    href: github,
+    icon: ico.github,
+    external: true,
+  },
+].filter(Boolean) as { label: string; value: string; href: string; icon: string; external: boolean }[];
 ---
 
-<section id="contact" class="w-full py-20 md:py-28 border-t border-[color:var(--line)]">
-  <div class="max-w-5xl mx-auto">
-    <h2 class="eyebrow mb-3 rv">Let's talk</h2>
-    <h3 class="display text-4xl md:text-5xl leading-[1.1] text-[var(--white)] mb-6 rv" style="--d:.08s">
-      Contact
-    </h3>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-      <div class="rv text-[var(--white-icon)] space-y-4">
-        <p class="max-w-[42ch]">
-          Hiring, collaborating, or just have a question? Send a message and I'll reply by email.
-        </p>
-        {
-          settings.location && (
-            <div class="flex items-center gap-2">
-              <span>Location:</span>
-              <span class="text-[var(--white)]">{settings.location}</span>
-            </div>
-          )
-        }
-        {
-          settings.email && (
-            <div class="flex items-center gap-2">
-              <span>Email:</span>
-              <a class="text-[var(--white)] hover:text-[var(--sec)] transition-colors" href={`mailto:${settings.email}`}>
-                {settings.email}
-              </a>
-            </div>
-          )
-        }
+<section id="contact" class="sec">
+  <div class="wrap">
+    <header class="sec-head">
+      <div>
+        <span class="eyebrow rv">Get in touch</span>
+        <h2 class="h2 split">Contact</h2>
       </div>
+    </header>
 
-      <div class="rv" style="--d:.12s">
-        <form id="contact-form" action="/api/contact" method="POST" class="flex flex-col gap-4" novalidate>
-          <label class="sr-only" for="c-name">Name</label>
-          <input id="c-name" type="text" name="name" placeholder="Name" required maxlength="120" autocomplete="name" class={field} />
-          <label class="sr-only" for="c-email">Email</label>
-          <input id="c-email" type="email" name="email" placeholder="Email" required maxlength="200" autocomplete="email" class={field} />
-          <label class="sr-only" for="c-message">Message</label>
-          <textarea id="c-message" name="message" placeholder="Message" rows="6" required minlength="5" maxlength="4000" class={`${field} resize-none`}></textarea>
-
-          <!-- Honeypot: tidak terlihat oleh manusia, sering diisi bot -->
-          <div aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">
-            <label>Company <input type="text" name="company" tabindex="-1" autocomplete="off" /></label>
-          </div>
-
-          <button
-            id="contact-submit"
-            type="submit"
-            class="px-4 py-3 bg-[var(--sec)] text-[color:var(--on-sec)] font-semibold rounded-md transition hover:brightness-110 disabled:opacity-50 disabled:cursor-wait"
-          >
-            Send message
-          </button>
-          <p id="form-error" role="alert" class="hidden text-[color:var(--err)] text-sm"></p>
-        </form>
-        <div
-          id="form-message"
-          role="status"
-          class="hidden items-center gap-3 text-[var(--white)] text-lg border border-[color:var(--ok-border)] bg-[color:var(--ok-bg)] rounded-md p-5"
-        >
-          <span class="size-2.5 rounded-full bg-[color:var(--ok)] shrink-0"></span>
-          Thanks, your message was sent.
+    <div class="contact">
+      <div class="c-main card rv">
+        <div>
+          <h3 class="h2" style="margin:0">{heading}</h3>
         </div>
+        <p class="copy">{copy}</p>
+
+        {
+          wa && (
+            <div class="wa-card beam">
+              <div class="top">
+                <span class="wi">
+                  <Fragment set:html={ico.wa} />
+                  <i class="ping" aria-hidden="true"></i>
+                </span>
+                <div>
+                  <b>Chat langsung di WhatsApp</b>
+                  <span class="num mono">{waDisplay(wa)}</span>
+                </div>
+                {settings.available && (
+                  <span class="wa-on"><span class="dot" /> Open to work</span>
+                )}
+              </div>
+              <div class="wa-actions">
+                <a class="btn btn-wa btn-lg" href={waHref} target="_blank" rel="noopener noreferrer" data-magnet>
+                  Mulai chat <Fragment set:html={ico.arrowUpRight} />
+                </a>
+                <button class="btn btn-line btn-lg wa-copy" type="button" data-copy={waDisplay(wa)}>
+                  <Fragment set:html={ico.copy} /> <span>Salin nomor</span>
+                </button>
+              </div>
+            </div>
+          )
+        }
+
+        {
+          methods.length > 0 && (
+            <div class="methods">
+              {methods.map((m) => (
+                <a
+                  class="method"
+                  href={m.href}
+                  target={m.external ? "_blank" : undefined}
+                  rel={m.external ? "noopener noreferrer" : undefined}
+                >
+                  <span class="mi"><Fragment set:html={m.icon} /></span>
+                  <div>
+                    <small>{m.label}</small>
+                    <span>{m.value}</span>
+                  </div>
+                  <span class="go"><Fragment set:html={ico.arrowUpRight} /></span>
+                </a>
+              ))}
+            </div>
+          )
+        }
       </div>
+
+      <form class="c-form card rv" id="contact-form" style="--d:.1s" novalidate>
+        <h3>Atau tinggalkan pesan</h3>
+        <p class="note">Pesan masuk ke kotak pesan saya dan dibalas lewat email Anda.</p>
+        <div class="field">
+          <label for="cf-name">Nama</label>
+          <input class="input" id="cf-name" name="name" autocomplete="name" maxlength="120" required placeholder="Nama Anda" />
+        </div>
+        <div class="field">
+          <label for="cf-email">Email</label>
+          <input class="input" id="cf-email" name="email" type="email" autocomplete="email" maxlength="200" required placeholder="nama@perusahaan.com" />
+        </div>
+        <div class="field grow">
+          <label for="cf-msg">Pesan</label>
+          <textarea class="input" id="cf-msg" name="message" maxlength="4000" required placeholder="Ceritakan singkat peran atau proyeknya..."></textarea>
+        </div>
+        <input class="hp" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <button class="btn btn-sec" type="submit" id="cf-btn">
+          <Fragment set:html={ico.send} /> Kirim pesan
+        </button>
+        <p class="form-msg" id="cf-msg-out" role="status" aria-live="polite"></p>
+      </form>
     </div>
   </div>
 </section>
 
 <script>
-  const form = document.getElementById("contact-form") as HTMLFormElement | null;
-  const ok = document.getElementById("form-message");
-  const err = document.getElementById("form-error");
-  const btn = document.getElementById("contact-submit") as HTMLButtonElement | null;
-
-  form?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    if (!form || !btn || !err || !ok) return;
-    err.classList.add("hidden");
-
-    if (!form.checkValidity()) {
-      form.reportValidity();
-      return;
-    }
-
-    btn.disabled = true;
-    const original = btn.textContent;
-    btn.textContent = "Sending…";
-
-    try {
-      const res = await fetch(form.action, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(Object.fromEntries(new FormData(form))),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.ok) {
-        form.style.display = "none";
-        ok.classList.remove("hidden");
-        ok.classList.add("flex");
-      } else {
-        err.textContent = data.error ?? "Something went wrong. Please try again.";
-        err.classList.remove("hidden");
+  document.querySelectorAll<HTMLElement>("[data-copy]").forEach((b) => {
+    b.addEventListener("click", async () => {
+      const label = b.querySelector("span");
+      const old = label?.textContent ?? "";
+      try {
+        await navigator.clipboard.writeText(b.dataset.copy ?? "");
+        if (label) label.textContent = "Tersalin";
+      } catch {
+        if (label) label.textContent = "Gagal menyalin";
       }
-    } catch {
-      err.textContent = "No connection. Please try again.";
-      err.classList.remove("hidden");
-    } finally {
-      btn.disabled = false;
-      btn.textContent = original;
-    }
+      setTimeout(() => label && (label.textContent = old), 1600);
+    });
   });
+
+  const form = document.getElementById("contact-form") as HTMLFormElement | null;
+  if (form) {
+    const out = document.getElementById("cf-msg-out") as HTMLElement;
+    const btn = document.getElementById("cf-btn") as HTMLButtonElement;
+    const show = (text: string, ok: boolean) => {
+      out.textContent = text;
+      out.className = `form-msg ${ok ? "ok" : "err"}`;
+    };
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+      const data = Object.fromEntries(new FormData(form).entries());
+      btn.disabled = true;
+      show("Mengirim...", true);
+      try {
+        const res = await fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (res.ok && body.ok) {
+          show("Terima kasih, pesan Anda sudah terkirim.", true);
+          form.reset();
+        } else show(body.error ?? "Pesan gagal dikirim. Coba lagi.", false);
+      } catch {
+        show("Koneksi bermasalah. Coba lagi sebentar lagi.", false);
+      }
+      btn.disabled = false;
+    });
+  }
 </script>

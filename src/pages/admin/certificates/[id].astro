@@ -1,0 +1,38 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import CertificateForm from "@/components/admin/CertificateForm.astro";
+import { icons } from "@/lib/icons";
+import { saveCertificate, type CertificateInput } from "@/lib/admin";
+import type { Certificate } from "@/lib/types";
+
+const { supabase } = Astro.locals;
+const { id } = Astro.params;
+
+const { data } = await supabase.from("certificates").select("*").eq("id", id ?? "").maybeSingle();
+const item = data as Certificate | null;
+if (!item) return Astro.redirect("/admin/certificates");
+
+let values: CertificateInput = { ...item };
+let errors: Record<string, string> = {};
+
+if (Astro.request.method === "POST") {
+  const result = await saveCertificate(supabase, await Astro.request.formData(), item);
+  if (result.ok) return Astro.redirect("/admin/certificates?ok=certificate-saved");
+  values = result.values;
+  errors = result.errors;
+}
+---
+
+<AdminLayout title={`Edit: ${item.title}`} active="certificates">
+  <a class="back" href="/admin/certificates">
+    <Fragment set:html={icons.arrowLeft} />
+    Semua sertifikat
+  </a>
+  <div class="page-head">
+    <div>
+      <h1>Edit sertifikat</h1>
+      <p class="lede">{item.title}</p>
+    </div>
+  </div>
+  <CertificateForm values={values} imageUrl={item.image_url} errors={errors} isNew={false} />
+</AdminLayout>

@@ -3,7 +3,7 @@
 Situs portofolio berbasis template **DarkMinimal** (MIT) yang dikembangkan menjadi aplikasi SSR:
 
 - Beranda, daftar proyek, dan halaman studi kasus per proyek, semua dibaca dari Supabase.
-- Admin panel di `/admin` (login, CRUD proyek + upload gambar sampul, kotak masuk pesan, pengaturan profil).
+- Admin panel di `/admin` (login, CRUD proyek + upload gambar sampul, pengalaman, cara kerja, sertifikat + upload gambar, kotak masuk pesan, pengaturan profil termasuk WhatsApp dan foto ID card).
 - Form kontak menyimpan pesan ke database.
 - Siap deploy ke Vercel.
 
@@ -37,7 +37,7 @@ Jangan pernah memakai `service_role` key di project ini.
 
 6. Jalankan `pnpm dev`, buka `http://localhost:4321/admin`, masuk, lalu isi **Profil**, tambah **Pengalaman**, dan proyek pertama.
 
-> Sudah pernah menjalankan `schema.sql` sebelumnya? Jalankan ulang file yang sama. Isinya idempotent, jadi aman dan hanya menambah kolom/tabel baru (ketersediaan, angka sorotan, skill, pengalaman).
+> Database sudah berjalan dari versi sebelumnya? **Jangan** jalankan ulang `schema.sql` utuh (email admin di `is_admin()` akan tertimpa placeholder). Jalankan `supabase/migration-tampilan-baru.sql`: isinya hanya menambah tabel `process_steps`, `certificates`, dan kolom baru di `site_settings`, tanpa menyentuh `is_admin()`. Setelah itu bagian Cara kerja dan Sertifikat bisa diisi dari admin. Isi contoh (cara kerja dan sertifikat Diki) ada di `supabase/seed-diki.sql`.
 
 ### Yang dilihat HRD di halaman utama
 
@@ -74,10 +74,11 @@ Perubahan dari admin tampil di situs dalam hitungan detik (cache CDN 15 detik).
 ## Struktur penting
 
 ```
-supabase/schema.sql        skema, RLS, storage
+supabase/schema.sql        skema, RLS, storage (instalasi baru)
+supabase/migration-tampilan-baru.sql  migrasi aman untuk database yang sudah berjalan
 src/middleware.ts          proteksi /admin
 src/lib/                   supabase client, data publik, logika admin
-src/pages/admin/           login, ringkasan, proyek, pengalaman, pesan, profil
+src/pages/admin/           login, ringkasan, proyek, pengalaman, cara kerja, sertifikat, pesan, profil
 src/pages/projects/        daftar dan studi kasus publik
 src/pages/api/contact.ts   penerima form kontak
 src/components/            bagian halaman publik

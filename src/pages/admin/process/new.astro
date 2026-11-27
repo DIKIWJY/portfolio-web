@@ -1,0 +1,31 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import ProcessForm from "@/components/admin/ProcessForm.astro";
+import { icons } from "@/lib/icons";
+import { saveProcessStep, type ProcessInput } from "@/lib/admin";
+
+const { supabase } = Astro.locals;
+
+let values: ProcessInput = { title: "", body: "", tools: [], published: true };
+let errors: Record<string, string> = {};
+
+if (Astro.request.method === "POST") {
+  const result = await saveProcessStep(supabase, await Astro.request.formData(), null);
+  if (result.ok) return Astro.redirect("/admin/process?ok=process-created");
+  values = result.values;
+  errors = result.errors;
+}
+---
+
+<AdminLayout title="Langkah baru" active="process">
+  <a class="back" href="/admin/process">
+    <Fragment set:html={icons.arrowLeft} />
+    Semua langkah
+  </a>
+  <div class="page-head">
+    <div>
+      <h1>Langkah baru</h1>
+    </div>
+  </div>
+  <ProcessForm values={values} errors={errors} isNew={true} />
+</AdminLayout>

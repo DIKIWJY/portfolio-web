@@ -1,0 +1,127 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import { icons } from "@/lib/icons";
+import { moveRow, removeCover } from "@/lib/admin";
+import type { Certificate } from "@/lib/types";
+
+const { supabase } = Astro.locals;
+
+if (Astro.request.method === "POST") {
+  const fd = await Astro.request.formData();
+  const action = String(fd.get("action") ?? "");
+  const id = String(fd.get("id") ?? "");
+  if (id) {
+    if (action === "move") {
+      await moveRow(supabase, "certificates", id, fd.get("dir") === "up" ? "up" : "down");
+      return Astro.redirect("/admin/certificates?ok=project-moved");
+    }
+    if (action === "toggle") {
+      await supabase.from("certificates").update({ published: fd.get("value") === "true" }).eq("id", id);
+      return Astro.redirect("/admin/certificates?ok=project-toggled");
+    }
+    if (action === "delete") {
+      const { data: row } = await supabase.from("certificates").select("image_url").eq("id", id).maybeSingle();
+      await supabase.from("certificates").delete().eq("id", id);
+      await removeCover(supabase, (row as { image_url: string | null } | null)?.image_url);
+      return Astro.redirect("/admin/certificates?ok=certificate-deleted");
+    }
+  }
+}
+
+const { data } = await supabase
+  .from("certificates")
+  .select("*")
+  .order("sort_order", { ascending: true })
+  .order("created_at", { ascending: true });
+const items = (data ?? []) as Certificate[];
+---
+
+<AdminLayout title="Sertifikat" active="certificates">
+  <div class="page-head">
+    <div>
+      <h1>Sertifikat dan penghargaan</h1>
+      <p class="lede">Urutan di sini sama dengan urutan kartu di situs. Enam kartu pertama tampil langsung, sisanya lewat tombol "Tampilkan semua".</p>
+    </div>
+    <a class="btn btn-primary" href="/admin/certificates/new">
+      <Fragment set:html={icons.plus} />
+      Tambah sertifikat
+    </a>
+  </div>
+
+  <section class="panel">
+    {
+      items.length === 0 ? (
+        <div class="empty">
+          <strong>Belum ada sertifikat</strong>
+          <span>Bagian "Sertifikat &amp; penghargaan" disembunyikan sampai ada minimal satu yang tampil.</span>
+          <a class="btn btn-primary" href="/admin/certificates/new">
+            <Fragment set:html={icons.plus} />
+            Tambah sertifikat pertama
+          </a>
+        </div>
+      ) : (
+        items.map((x, i) => (
+          <div class="prow" style="grid-template-columns:minmax(0,1fr) auto">
+            <div style="min-width:0">
+              <a class="ptitle" href={`/admin/certificates/${x.id}`} style="display:block">
+                {x.title}
+              </a>
+              <div class="pmeta">
+                <form method="post" style="display:contents">
+                  <input type="hidden" name="action" value="toggle" />
+                  <input type="hidden" name="id" value={x.id} />
+                  <input type="hidden" name="value" value={String(!x.published)} />
+                  <button class:list={["pill", "toggle-pill", { live: x.published }]} type="submit" title={x.published ? "Klik untuk sembunyikan" : "Klik untuk tampilkan"}>
+                    {x.published ? "Tampil" : "Draf"}
+                  </button>
+                </form>
+                {x.kind === "Penghargaan" && <span class="pill star">Penghargaan</span>}
+                {x.kind !== "Penghargaan" && <span>{x.kind}</span>}
+                {x.issuer && <span>{x.issuer}</span>}
+                {x.issued_at && <span>{x.issued_at}</span>}
+                {!x.image_url && <span>tanpa gambar</span>}
+              </div>
+            </div>
+            <div class="actions">
+              <form method="post">
+                <input type="hidden" name="action" value="move" />
+                <input type="hidden" name="id" value={x.id} />
+                <input type="hidden" name="dir" value="up" />
+                <button class="btn btn-icon" type="submit" aria-label="Naikkan" disabled={i === 0}>
+                  <Fragment set:html={icons.up} />
+                </button>
+              </form>
+              <form method="post">
+                <input type="hidden" name="action" value="move" />
+                <input type="hidden" name="id" value={x.id} />
+                <input type="hidden" name="dir" value="down" />
+                <button class="btn btn-icon" type="submit" aria-label="Turunkan" disabled={i === items.length - 1}>
+                  <Fragment set:html={icons.down} />
+                </button>
+              </form>
+              <a class="btn btn-sm" href={`/admin/certificates/${x.id}`}>
+                <Fragment set:html={icons.edit} />
+                Edit
+              </a>
+              <form method="post" data-confirm={`Hapus "${x.title}"?`}>
+                <input type="hidden" name="action" value="delete" />
+                <input type="hidden" name="id" value={x.id} />
+                <button class="btn btn-icon btn-danger" type="submit" aria-label={`Hapus ${x.title}`}>
+                  <Fragment set:html={icons.trash} />
+                </button>
+              </form>
+            </div>
+          </div>
+        ))
+      )
+    }
+  </section>
+</AdminLayout>
+
+<script>
+  document.querySelectorAll<HTMLFormElement>("form[data-confirm]").forEach((form) => {
+    form.addEventListener("submit", (e) => {
+      if (!confirm(form.dataset.confirm ?? "Yakin?")) e.preventDefault();
+    });
+  });
+</script>

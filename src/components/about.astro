@@ -1,51 +1,110 @@
 ---
-import { paragraphs } from "@/lib/format";
+import { paragraphs, safeUrl } from "@/lib/format";
+import { groupIcons, ico } from "@/lib/siteIcons";
+import { firstName, splitLocation, tzClock, waDigits, waLink } from "@/lib/site";
 import type { SiteSettings } from "@/lib/types";
 
 interface Props {
   settings: SiteSettings;
 }
 const { settings } = Astro.props;
-const about = paragraphs(settings.about);
+
+const [lede, ...rest] = paragraphs(settings.about);
 const skills = settings.skills;
+const { city, region } = splitLocation(settings.location);
+const cv = safeUrl(settings.cv_url);
+const wa = waDigits(settings.whatsapp);
+const waHref = wa
+  ? waLink(wa, `Halo ${firstName(settings.full_name)}, saya melihat portofolio Anda dan ingin berdiskusi.`)
+  : "";
+const hasInfos = Boolean(city) || settings.available;
 ---
 
-{
-  (about.length > 0 || skills.length > 0) && (
-    <section id="about" class="py-20 md:py-28 border-t border-[color:var(--line)] text-[var(--white)]">
-      <div class="max-w-5xl mx-auto grid md:grid-cols-[240px_1fr] gap-4 md:gap-12">
-        <div>
-          <h2 class="eyebrow mb-3 rv">Get to know me</h2>
-          <h3 class="display text-4xl leading-[1.1] rv" style="--d:.08s">About</h3>
-        </div>
-
-        <div class="space-y-10 min-w-0">
-          {about.length > 0 && (
-            <div class="rv space-y-5 text-[17px] md:text-lg leading-relaxed max-w-[62ch] opacity-90">
-              {about.map((p) => (
-                <p>{p}</p>
-              ))}
-            </div>
-          )}
-
-          {skills.length > 0 && (
-            <dl class="border-t border-[color:var(--line)]">
-              {skills.map((g) => (
-                <div class="rv grid sm:grid-cols-[150px_1fr] gap-2 sm:gap-6 py-5 border-b border-[color:var(--line)]">
-                  <dt class="font-medium text-[var(--white)]">{g.group}</dt>
-                  <dd class="flex flex-wrap gap-2">
-                    {g.items.map((i) => (
-                      <span class="mono text-[11px] uppercase px-3 py-1 rounded-full border border-[var(--white-icon-tr)] text-[var(--white-icon)] hover:text-[var(--white)] hover:border-[color:var(--line3)] transition-colors">
-                        {i}
-                      </span>
-                    ))}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          )}
-        </div>
+<section id="about" class="sec">
+  <div class="wrap">
+    <header class="sec-head">
+      <div>
+        <span class="eyebrow rv">Get to know me</span>
+        <h2 class="h2 split">About</h2>
       </div>
-    </section>
-  )
-}
+    </header>
+
+    <div class="bento">
+      {
+        lede && (
+          <div class="b-top">
+            <article class="b b-about card spot rv">
+              <p class="lede">{lede}</p>
+              {rest.map((p) => <p>{p}</p>)}
+            </article>
+          </div>
+        )
+      }
+
+      {
+        skills.length > 0 && (
+          <div class="b-skills" data-n={skills.length}>
+            {skills.map((g, i) => (
+              <article class="b b-skill card spot rv" style={`--d:${(i * 0.07).toFixed(2)}s`}>
+                <div class="ghead">
+                  <h3>{g.group}</h3>
+                  <span class="gi"><Fragment set:html={groupIcons[i % groupIcons.length]} /></span>
+                </div>
+                <ul class="chips">
+                  {g.items.map((item) => <li class="chip">{item}</li>)}
+                </ul>
+              </article>
+            ))}
+          </div>
+        )
+      }
+
+      {
+        hasInfos && (
+          <div class="b-infos">
+            {city && (
+              <article class="b b-info card spot rv">
+                <div class="row">
+                  <span class="label"><Fragment set:html={ico.pin} /> Based in</span>
+                  <span class="label">
+                    <Fragment set:html={ico.clock} /> <span class="clock" data-clock data-tz={tzClock} /> WIB
+                  </span>
+                </div>
+                <div>
+                  <p class="big">{city}</p>
+                  {region && <p class="sub">{region}</p>}
+                </div>
+              </article>
+            )}
+            {settings.available && (
+              <article class="b b-info card spot rv" style="--d:.08s">
+                <div class="row">
+                  <span class="label"><Fragment set:html={ico.spark} /> Status</span>
+                  <span class="now-tag"><span class="dot" /> Available</span>
+                </div>
+                <div>
+                  <p class="big">Open to work</p>
+                  {settings.availability_note && <p class="sub">{settings.availability_note}</p>}
+                </div>
+                {(cv || waHref) && (
+                  <div class="row">
+                    {cv && (
+                      <a class="btn btn-line btn-sm" href={cv} target="_blank" rel="noopener noreferrer">
+                        <Fragment set:html={ico.download} /> Download CV
+                      </a>
+                    )}
+                    {waHref && (
+                      <a class="btn btn-wa btn-sm" href={waHref} target="_blank" rel="noopener noreferrer">
+                        <Fragment set:html={ico.wa} /> Chat WhatsApp
+                      </a>
+                    )}
+                  </div>
+                )}
+              </article>
+            )}
+          </div>
+        )
+      }
+    </div>
+  </div>
+</section>

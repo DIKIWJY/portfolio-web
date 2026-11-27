@@ -13,6 +13,8 @@ export const icons = {
     '<path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
   ),
   briefcase: svg('<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/>'),
+  award: svg('<circle cx="12" cy="9" r="6"/><path d="M8.5 14.2 7 22l5-3 5 3-1.5-7.8"/>'),
+  steps: svg('<path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5"/>'),
   plus: svg('<path d="M12 5v14M5 12h14"/>'),
   external: svg('<path d="M7 17 17 7M8 7h9v9"/>', 16),
   up: svg('<path d="m6 15 6-6 6 6"/>', 16),

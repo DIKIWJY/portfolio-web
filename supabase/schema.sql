@@ -66,6 +66,14 @@ alter table public.site_settings add column if not exists availability_note text
 alter table public.site_settings add column if not exists about text not null default '';
 alter table public.site_settings add column if not exists highlights jsonb not null default '[]'::jsonb;
 alter table public.site_settings add column if not exists skills jsonb not null default '[]'::jsonb;
+-- Tampilan baru (gaya Vercel/Linear): WhatsApp, foto ID card, teks mengetik, kontak, dan bagian "cara kerja".
+alter table public.site_settings add column if not exists whatsapp text not null default '';
+alter table public.site_settings add column if not exists avatar_url text not null default '';
+alter table public.site_settings add column if not exists typed_words text not null default '';
+alter table public.site_settings add column if not exists contact_heading text not null default '';
+alter table public.site_settings add column if not exists contact_copy text not null default '';
+alter table public.site_settings add column if not exists process_title text not null default '';
+alter table public.site_settings add column if not exists process_lede text not null default '';
 
 insert into public.site_settings (id) values (1) on conflict (id) do nothing;
 
@@ -132,6 +140,52 @@ create trigger trg_experiences_updated
   for each row execute function public.touch_updated_at();
 
 -- ---------------------------------------------------------------------
+-- 4c. Langkah cara kerja ("Dari masalah ke sistem yang dipakai")
+-- ---------------------------------------------------------------------
+create table if not exists public.process_steps (
+  id          uuid primary key default gen_random_uuid(),
+  title       text not null check (char_length(title) between 1 and 80),
+  body        text not null default '' check (char_length(body) <= 400),
+  tools       text[] not null default '{}',
+  published   boolean not null default true,
+  sort_order  integer not null default 0,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create index if not exists process_steps_order_idx on public.process_steps (published, sort_order, created_at);
+
+drop trigger if exists trg_process_steps_updated on public.process_steps;
+create trigger trg_process_steps_updated
+  before update on public.process_steps
+  for each row execute function public.touch_updated_at();
+
+-- ---------------------------------------------------------------------
+-- 4d. Sertifikat dan penghargaan
+-- ---------------------------------------------------------------------
+create table if not exists public.certificates (
+  id          uuid primary key default gen_random_uuid(),
+  title       text not null check (char_length(title) between 1 and 160),
+  issuer      text not null default '',
+  issued_at   text not null default '',
+  kind        text not null default 'Pelatihan' check (kind in ('Penghargaan', 'Pelatihan')),
+  description text not null default '' check (char_length(description) <= 400),
+  image_url   text,
+  verify_url  text not null default '',
+  published   boolean not null default true,
+  sort_order  integer not null default 0,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create index if not exists certificates_order_idx on public.certificates (published, sort_order, created_at);
+
+drop trigger if exists trg_certificates_updated on public.certificates;
+create trigger trg_certificates_updated
+  before update on public.certificates
+  for each row execute function public.touch_updated_at();
+
+-- ---------------------------------------------------------------------
 -- 5. Pesan dari form kontak
 -- ---------------------------------------------------------------------
 create table if not exists public.messages (
@@ -151,6 +205,8 @@ create index if not exists messages_created_idx on public.messages (created_at d
 alter table public.site_settings enable row level security;
 alter table public.projects      enable row level security;
 alter table public.experiences   enable row level security;
+alter table public.process_steps enable row level security;
+alter table public.certificates  enable row level security;
 alter table public.messages      enable row level security;
 
 -- site_settings: semua orang boleh baca, hanya admin yang boleh ubah
@@ -170,6 +226,17 @@ drop policy if exists "experiences read"  on public.experiences;
 drop policy if exists "experiences write" on public.experiences;
 create policy "experiences read"  on public.experiences for select to anon, authenticated using (published or public.is_admin());
 create policy "experiences write" on public.experiences for all    to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- process_steps dan certificates: sama seperti projects
+drop policy if exists "process read"   on public.process_steps;
+drop policy if exists "process write"  on public.process_steps;
+create policy "process read"  on public.process_steps for select to anon, authenticated using (published or public.is_admin());
+create policy "process write" on public.process_steps for all    to authenticated using (public.is_admin()) with check (public.is_admin());
+
+drop policy if exists "certificates read"  on public.certificates;
+drop policy if exists "certificates write" on public.certificates;
+create policy "certificates read"  on public.certificates for select to anon, authenticated using (published or public.is_admin());
+create policy "certificates write" on public.certificates for all    to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- messages: pengunjung hanya boleh mengirim, admin yang membaca/mengelola
 drop policy if exists "messages insert" on public.messages;

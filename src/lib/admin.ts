@@ -1,5 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PROJECT_STATUSES, type Experience, type Project } from "./types";
+import {
+  CERT_KINDS,
+  PROJECT_STATUSES,
+  type Certificate,
+  type CertKind,
+  type Experience,
+  type ProcessStep,
+  type Project,
+} from "./types";
 import { safeUrl, slugify } from "./format";
 import { STORAGE_BUCKET } from "./supabase";
 
@@ -14,6 +22,12 @@ export const FLASH: Record<string, string> = {
   "experience-created": "Pengalaman dibuat.",
   "experience-saved": "Perubahan pengalaman disimpan.",
   "experience-deleted": "Pengalaman dihapus.",
+  "process-created": "Langkah dibuat.",
+  "process-saved": "Perubahan langkah disimpan.",
+  "process-deleted": "Langkah dihapus.",
+  "certificate-created": "Sertifikat dibuat.",
+  "certificate-saved": "Perubahan sertifikat disimpan.",
+  "certificate-deleted": "Sertifikat dihapus.",
   "message-updated": "Pesan diperbarui.",
   "message-deleted": "Pesan dihapus.",
 };
@@ -241,7 +255,7 @@ function dbMessage(error: { code?: string; message?: string } | null): string {
 /** Geser baris satu posisi ke atas/bawah dengan menormalkan sort_order. */
 export async function moveRow(
   supabase: SupabaseClient,
-  table: "projects" | "experiences",
+  table: "projects" | "experiences" | "process_steps" | "certificates",
   id: string,
   dir: "up" | "down",
 ) {
@@ -326,4 +340,167 @@ export async function saveExperience(
     .single();
   if (error || !data) return { ok: false, values, errors: { form: dbMessage(error) } };
   return { ok: true, id: data.id as string };
+}
+
+/* ------------------------- cara kerja (proses) ------------------------- */
+
+export type ProcessInput = Pick<ProcessStep, "title" | "body" | "tools" | "published">;
+
+export function parseProcessForm(fd: FormData): {
+  values: ProcessInput;
+  errors: Record<string, string>;
+} {
+  const errors: Record<string, string> = {};
+  const tools = [
+    ...new Set(
+      str(fd, "tools", 300)
+        .split(",")
+        .map((s) => s.trim().slice(0, 30))
+        .filter(Boolean),
+    ),
+  ].slice(0, 8);
+  const values: ProcessInput = {
+    title: str(fd, "title", 80),
+    body: str(fd, "body", 400),
+    tools,
+    published: fd.get("published") === "on",
+  };
+  if (!values.title) errors.title = "Judul langkah wajib diisi.";
+  return { values, errors };
+}
+
+/** Sort order terkecil dikurangi 1 supaya data baru tampil paling atas. */
+async function topOrder(supabase: SupabaseClient, table: string): Promise<number> {
+  const { data: first } = await supabase
+    .from(table)
+    .select("sort_order")
+    .order("sort_order", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+  return (first?.sort_order ?? 1) - 1;
+}
+
+/** Sort order terbesar ditambah 1 supaya data baru tampil paling bawah (urutan langkah/sertifikat). */
+async function bottomOrder(supabase: SupabaseClient, table: string): Promise<number> {
+  const { data: last } = await supabase
+    .from(table)
+    .select("sort_order")
+    .order("sort_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return (last?.sort_order ?? -1) + 1;
+}
+
+export async function saveProcessStep(
+  supabase: SupabaseClient,
+  fd: FormData,
+  existing: ProcessStep | null,
+): Promise<
+  | { ok: true; id: string }
+  | { ok: false; values: ProcessInput; errors: Record<string, string> }
+> {
+  const { values, errors } = parseProcessForm(fd);
+  if (Object.keys(errors).length > 0) return { ok: false, values, errors };
+
+  if (existing) {
+    const { error } = await supabase.from("process_steps").update(values).eq("id", existing.id);
+    if (error) return { ok: false, values, errors: { form: dbMessage(error) } };
+    return { ok: true, id: existing.id };
+  }
+  const sort_order = await bottomOrder(supabase, "process_steps");
+  const { data, error } = await supabase
+    .from("process_steps")
+    .insert({ ...values, sort_order })
+    .select("id")
+    .single();
+  if (error || !data) return { ok: false, values, errors: { form: dbMessage(error) } };
+  return { ok: true, id: data.id as string };
+}
+
+/* ------------------------- sertifikat & penghargaan ------------------------- */
+
+export type CertificateInput = Pick<
+  Certificate,
+  "title" | "issuer" | "issued_at" | "kind" | "description" | "verify_url" | "published"
+>;
+
+export function parseCertificateForm(fd: FormData): {
+  values: CertificateInput;
+  errors: Record<string, string>;
+} {
+  const errors: Record<string, string> = {};
+  const kindRaw = str(fd, "kind", 20);
+  const kind: CertKind = (CERT_KINDS as readonly string[]).includes(kindRaw)
+    ? (kindRaw as CertKind)
+    : "Pelatihan";
+  const verifyRaw = str(fd, "verify_url", 300);
+  if (verifyRaw && !safeUrl(verifyRaw)) errors.verify_url = "Link harus diawali http:// atau https://.";
+  const values: CertificateInput = {
+    title: str(fd, "title", 160),
+    issuer: str(fd, "issuer", 160),
+    issued_at: str(fd, "issued_at", 40),
+    kind,
+    description: str(fd, "description", 400),
+    verify_url: safeUrl(verifyRaw) ?? "",
+    published: fd.get("published") === "on",
+  };
+  if (!values.title) errors.title = "Nama sertifikat atau penghargaan wajib diisi.";
+  return { values, errors };
+}
+
+export async function saveCertificate(
+  supabase: SupabaseClient,
+  fd: FormData,
+  existing: Certificate | null,
+): Promise<
+  | { ok: true; id: string }
+  | { ok: false; values: CertificateInput; errors: Record<string, string> }
+> {
+  const { values, errors } = parseCertificateForm(fd);
+
+  const file = fd.get("image");
+  const hasNewFile = file instanceof File && file.size > 0;
+  const wantsRemove = fd.get("remove_image") === "on";
+
+  let imageUrl = existing?.image_url ?? null;
+  let uploadedUrl: string | undefined;
+
+  if (Object.keys(errors).length === 0 && hasNewFile) {
+    const up = await uploadCover(supabase, file as File);
+    if (up.error) errors.image = up.error;
+    else uploadedUrl = up.url;
+  }
+  if (Object.keys(errors).length > 0) return { ok: false, values, errors };
+
+  if (uploadedUrl) imageUrl = uploadedUrl;
+  else if (wantsRemove) imageUrl = null;
+
+  let id = existing?.id ?? "";
+  if (existing) {
+    const { error } = await supabase
+      .from("certificates")
+      .update({ ...values, image_url: imageUrl })
+      .eq("id", existing.id);
+    if (error) {
+      if (uploadedUrl) await removeCover(supabase, uploadedUrl);
+      return { ok: false, values, errors: { form: dbMessage(error) } };
+    }
+  } else {
+    const sort_order = await topOrder(supabase, "certificates");
+    const { data, error } = await supabase
+      .from("certificates")
+      .insert({ ...values, image_url: imageUrl, sort_order })
+      .select("id")
+      .single();
+    if (error || !data) {
+      if (uploadedUrl) await removeCover(supabase, uploadedUrl);
+      return { ok: false, values, errors: { form: dbMessage(error) } };
+    }
+    id = data.id as string;
+  }
+
+  if (existing?.image_url && existing.image_url !== imageUrl) {
+    await removeCover(supabase, existing.image_url);
+  }
+  return { ok: true, id };
 }

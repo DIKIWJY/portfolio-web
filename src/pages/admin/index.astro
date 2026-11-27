@@ -7,9 +7,18 @@ import type { Experience, Message, Project } from "@/lib/types";
 
 const { supabase } = Astro.locals;
 
-const [{ data: projectRows }, { data: experienceRows }, { data: messageRows }, settings] = await Promise.all([
+const [
+  { data: projectRows },
+  { data: experienceRows },
+  { data: stepRows },
+  { data: certRows },
+  { data: messageRows },
+  settings,
+] = await Promise.all([
   supabase.from("projects").select("*"),
   supabase.from("experiences").select("id, published"),
+  supabase.from("process_steps").select("id, published"),
+  supabase.from("certificates").select("id, published"),
   supabase.from("messages").select("*").order("created_at", { ascending: false }).limit(50),
   getSettings(),
 ]);
@@ -17,6 +26,8 @@ const [{ data: projectRows }, { data: experienceRows }, { data: messageRows }, s
 const projects = (projectRows ?? []) as Project[];
 const messages = (messageRows ?? []) as Message[];
 const experiences = (experienceRows ?? []) as Pick<Experience, "id" | "published">[];
+const steps = (stepRows ?? []) as { id: string; published: boolean }[];
+const certs = (certRows ?? []) as { id: string; published: boolean }[];
 
 const published = projects.filter((p) => p.published);
 const drafts = projects.length - published.length;
@@ -40,6 +51,11 @@ const checks = [
     href: "/admin/settings",
   },
   {
+    label: "Nomor WhatsApp terpasang",
+    done: Boolean(settings.whatsapp),
+    href: "/admin/settings",
+  },
+  {
     label: "Link CV bisa diunduh",
     done: Boolean(settings.cv_url),
     href: "/admin/settings",
@@ -48,6 +64,16 @@ const checks = [
     label: "Minimal 1 pengalaman tampil",
     done: experiences.some((e) => e.published),
     href: "/admin/experience/new",
+  },
+  {
+    label: "Cara kerja terisi (minimal 1 langkah)",
+    done: steps.some((x) => x.published),
+    href: "/admin/process/new",
+  },
+  {
+    label: "Minimal 1 sertifikat atau penghargaan tampil",
+    done: certs.some((x) => x.published),
+    href: "/admin/certificates/new",
   },
   {
     label: "Minimal 3 proyek terbit",

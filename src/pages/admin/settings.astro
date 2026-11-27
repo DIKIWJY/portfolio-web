@@ -3,6 +3,8 @@ import AdminLayout from "@/layouts/AdminLayout.astro";
 import { icons } from "@/lib/icons";
 import { safeUrl } from "@/lib/format";
 import { getSettings } from "@/lib/data";
+import { removeCover, uploadCover } from "@/lib/admin";
+import { waDigits } from "@/lib/site";
 import type { SiteSettings } from "@/lib/types";
 
 const { supabase } = Astro.locals;
@@ -50,7 +52,34 @@ if (Astro.request.method === "POST") {
     about: str("about", 1500),
     highlights,
     skills,
+    whatsapp: str("whatsapp", 30),
+    avatar_url: values.avatar_url,
+    typed_words: str("typed_words", 200),
+    contact_heading: str("contact_heading", 120),
+    contact_copy: str("contact_copy", 300),
+    process_title: str("process_title", 100),
+    process_lede: str("process_lede", 240),
   };
+
+  if (next.whatsapp) {
+    const digits = waDigits(next.whatsapp);
+    if (!digits) errors.whatsapp = "Nomor belum valid. Contoh: 0812-3456-7890 atau +62 812-3456-7890.";
+    else next.whatsapp = digits;
+  }
+
+  // Foto ID card: unggah baru, atau lepas yang lama.
+  const photo = fd.get("avatar");
+  let uploaded: string | undefined;
+  if (photo instanceof File && photo.size > 0) {
+    const up = await uploadCover(supabase, photo);
+    if (up.error) errors.avatar = up.error;
+    else {
+      uploaded = up.url;
+      next.avatar_url = up.url ?? "";
+    }
+  } else if (fd.get("remove_avatar") === "on") {
+    next.avatar_url = "";
+  }
 
   if (!next.full_name) errors.full_name = "Nama wajib diisi.";
   if (!next.headline) errors.headline = "Headline wajib diisi.";
@@ -60,11 +89,20 @@ if (Astro.request.method === "POST") {
     else next[key] = safeUrl(next[key]) ?? "";
   }
 
+  const oldAvatar = values.avatar_url;
   values = next;
   if (Object.keys(errors).length === 0) {
     const { error } = await supabase.from("site_settings").upsert({ id: 1, ...next });
-    if (error) errors.form = `Gagal menyimpan: ${error.message}`;
-    else return Astro.redirect("/admin/settings?ok=settings-saved");
+    if (error) {
+      errors.form = `Gagal menyimpan: ${error.message}`;
+      if (uploaded) await removeCover(supabase, uploaded);
+    } else {
+      if (oldAvatar && oldAvatar !== next.avatar_url) await removeCover(supabase, oldAvatar);
+      return Astro.redirect("/admin/settings?ok=settings-saved");
+    }
+  } else if (uploaded) {
+    await removeCover(supabase, uploaded);
+    values.avatar_url = oldAvatar;
   }
 }
 
@@ -83,7 +121,7 @@ const sk = SLOTS.map((i) => ({
     </div>
   </div>
 
-  <form method="post" novalidate style="max-width:760px">
+  <form method="post" enctype="multipart/form-data" novalidate style="max-width:760px">
     {errors.form && <div class="alert" role="alert">{errors.form}</div>}
 
     <div class="stack-v">
@@ -112,7 +150,30 @@ const sk = SLOTS.map((i) => ({
           </div>
           <div class="field">
             <label for="location">Lokasi</label>
-            <input class="input" id="location" name="location" value={values.location} maxlength="80" placeholder="Malang, Indonesia" />
+            <input class="input" id="location" name="location" value={values.location} maxlength="80" placeholder="Palembang, Sumatera Selatan" />
+            <span class="hint">Kota di depan, tanda koma, lalu provinsi. Kota tampil besar di kartu Lokasi beserta jam lokalnya.</span>
+          </div>
+          <div class="field">
+            <label for="typed_words">Teks yang diketik di hero</label>
+            <input class="input" id="typed_words" name="typed_words" value={values.typed_words} maxlength="200" placeholder="Golang, Next.js, PostgreSQL, Figma" />
+            <span class="hint">Tampil sebagai "building with ...". Pisahkan dengan koma. Kosong = diambil dari keahlian di bawah.</span>
+          </div>
+          <div class="field">
+            <span class="label-like">Foto untuk ID card</span>
+            {values.avatar_url && <img src={values.avatar_url} alt="" style="width:120px;border-radius:12px;border:1px solid var(--line)" />}
+            <label class="dropzone" id="dropzone">
+              <input type="file" name="avatar" id="avatar" accept="image/jpeg,image/png,image/webp,image/avif" />
+              <Fragment set:html={icons.image} />
+              <strong style="color:var(--text)" id="dz-title">Pilih atau seret foto</strong>
+              <span>JPG, PNG, WebP, AVIF. Maksimal 4 MB. Potret tegak (rasio 5:6) paling pas. Tanpa foto, kartu memakai siluet.</span>
+            </label>
+            {errors.avatar && <span class="err">{errors.avatar}</span>}
+            {values.avatar_url && (
+              <label class="switch" style="margin-top:4px">
+                <input type="checkbox" name="remove_avatar" />
+                <span class="t">Hapus foto<span class="d">Kartu kembali memakai siluet.</span></span>
+              </label>
+            )}
           </div>
         </div>
       </section>
@@ -189,6 +250,11 @@ const sk = SLOTS.map((i) => ({
             <p class="section-sub">Kosongkan yang tidak dipakai. Ikonnya otomatis disembunyikan.</p>
           </div>
           <div class="field">
+            <label for="whatsapp">Nomor WhatsApp</label>
+            <input class="input" id="whatsapp" name="whatsapp" value={values.whatsapp} maxlength="30" placeholder="0812-3456-7890" aria-invalid={errors.whatsapp ? "true" : undefined} />
+            {errors.whatsapp ? <span class="err">{errors.whatsapp}</span> : <span class="hint">Mengaktifkan tombol WhatsApp di header, hero, kontak, dan tombol melayang. Kosong = semua tombol WhatsApp disembunyikan.</span>}
+          </div>
+          <div class="field">
             <label for="email">Email</label>
             <input class="input" id="email" name="email" type="email" value={values.email} placeholder="nama@email.com" aria-invalid={errors.email ? "true" : undefined} />
             {errors.email && <span class="err">{errors.email}</span>}
@@ -213,11 +279,61 @@ const sk = SLOTS.map((i) => ({
         </div>
       </section>
 
+      <section class="panel">
+        <div class="panel-body stack-v">
+          <div>
+            <h2 class="section-title">Teks bagian lain</h2>
+            <p class="section-sub">Judul dan kalimat pengantar. Kosong = memakai teks bawaan.</p>
+          </div>
+          <div class="field">
+            <label for="process_title">Judul bagian "Cara kerja"</label>
+            <input class="input" id="process_title" name="process_title" value={values.process_title} maxlength="100" placeholder="Dari masalah ke sistem yang dipakai" />
+          </div>
+          <div class="field">
+            <label for="process_lede">Kalimat pengantar "Cara kerja"</label>
+            <input class="input" id="process_lede" name="process_lede" value={values.process_lede} maxlength="240" placeholder="Cara kerja yang sama saya pakai di setiap proyek." />
+            <span class="hint">Langkah-langkahnya diatur di menu Cara kerja.</span>
+          </div>
+          <div class="field">
+            <label for="contact_heading">Judul bagian Kontak</label>
+            <input class="input" id="contact_heading" name="contact_heading" value={values.contact_heading} maxlength="120" placeholder="Let's build something useful together." />
+          </div>
+          <div class="field">
+            <label for="contact_copy">Kalimat di bawah judul Kontak</label>
+            <textarea class="textarea" id="contact_copy" name="contact_copy" maxlength="300" style="min-height:80px" placeholder="Saya terbuka untuk peran Full-Stack Developer. Cara tercepat adalah chat langsung lewat WhatsApp.">{values.contact_copy}</textarea>
+          </div>
+        </div>
+      </section>
+
       <div class="savebar" style="justify-content:flex-end">
         <button class="btn btn-primary" type="submit" style="flex:none">Simpan profil</button>
       </div>
     </div>
   </form>
+
+  <script>
+    const avatar = document.getElementById("avatar") as HTMLInputElement | null;
+    const dzTitle = document.getElementById("dz-title");
+    const zone = document.getElementById("dropzone");
+    avatar?.addEventListener("change", () => {
+      const f = avatar.files?.[0];
+      if (dzTitle) dzTitle.textContent = f ? f.name : "Pilih atau seret foto";
+    });
+    zone?.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      zone.classList.add("drag");
+    });
+    zone?.addEventListener("dragleave", () => zone.classList.remove("drag"));
+    zone?.addEventListener("drop", (e) => {
+      e.preventDefault();
+      zone.classList.remove("drag");
+      const files = (e as DragEvent).dataTransfer?.files;
+      if (avatar && files && files.length) {
+        avatar.files = files;
+        avatar.dispatchEvent(new Event("change"));
+      }
+    });
+  </script>
 
   <form method="post" action="/admin/logout" class="only-mobile" style="margin-top:28px">
     <button class="btn" type="submit">

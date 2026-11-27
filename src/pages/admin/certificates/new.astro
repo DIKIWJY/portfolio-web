@@ -1,0 +1,39 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import CertificateForm from "@/components/admin/CertificateForm.astro";
+import { icons } from "@/lib/icons";
+import { saveCertificate, type CertificateInput } from "@/lib/admin";
+
+const { supabase } = Astro.locals;
+
+let values: CertificateInput = {
+  title: "",
+  issuer: "",
+  issued_at: "",
+  kind: "Pelatihan",
+  description: "",
+  verify_url: "",
+  published: true,
+};
+let errors: Record<string, string> = {};
+
+if (Astro.request.method === "POST") {
+  const result = await saveCertificate(supabase, await Astro.request.formData(), null);
+  if (result.ok) return Astro.redirect("/admin/certificates?ok=certificate-created");
+  values = result.values;
+  errors = result.errors;
+}
+---
+
+<AdminLayout title="Sertifikat baru" active="certificates">
+  <a class="back" href="/admin/certificates">
+    <Fragment set:html={icons.arrowLeft} />
+    Semua sertifikat
+  </a>
+  <div class="page-head">
+    <div>
+      <h1>Sertifikat baru</h1>
+    </div>
+  </div>
+  <CertificateForm values={values} imageUrl={null} errors={errors} isNew={true} />
+</AdminLayout>

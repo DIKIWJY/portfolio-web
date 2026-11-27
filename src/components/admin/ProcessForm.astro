@@ -1,0 +1,54 @@
+---
+import type { ProcessInput } from "@/lib/admin";
+
+interface Props {
+  values: ProcessInput;
+  errors?: Record<string, string>;
+  isNew: boolean;
+}
+
+const { values, errors = {}, isNew } = Astro.props;
+---
+
+<form method="post" novalidate style="max-width:760px">
+  {errors.form && <div class="alert" role="alert">{errors.form}</div>}
+
+  <div class="stack-v">
+    <section class="panel">
+      <div class="panel-body stack-v">
+        <div>
+          <h2 class="section-title">Langkah cara kerja</h2>
+          <p class="section-sub">Satu kartu di bagian "Cara kerja". Urutannya mengikuti daftar di admin, dan nomornya otomatis.</p>
+        </div>
+
+        <div class="field">
+          <label for="title">Judul langkah</label>
+          <input class="input" id="title" name="title" value={values.title} maxlength="80" placeholder="Pahami masalahnya" aria-invalid={errors.title ? "true" : undefined} />
+          {errors.title && <span class="err">{errors.title}</span>}
+        </div>
+
+        <div class="field">
+          <label for="body">Penjelasan</label>
+          <textarea class="textarea" id="body" name="body" maxlength="400" style="min-height:110px" placeholder="Wawancara pengguna, petakan alur kerja, lalu tuangkan ke use case dan ERD sebelum menulis kode.">{values.body}</textarea>
+          <span class="hint">Satu sampai dua kalimat.</span>
+        </div>
+
+        <div class="field">
+          <label for="tools">Alat yang dipakai</label>
+          <input class="input" id="tools" name="tools" value={values.tools.join(", ")} maxlength="300" placeholder="Draw.io, Bizagi Modeler" />
+          <span class="hint">Pisahkan dengan koma. Tampil sebagai label kecil di kartu.</span>
+        </div>
+
+        <label class="switch">
+          <input type="checkbox" name="published" checked={values.published} />
+          <span class="t">Tampilkan di situs<span class="d">Matikan untuk menyimpannya sebagai draf.</span></span>
+        </label>
+      </div>
+    </section>
+
+    <div class="savebar" style="justify-content:flex-end">
+      <a class="btn" href="/admin/process" style="flex:none">Batal</a>
+      <button class="btn btn-primary" type="submit" style="flex:none">{isNew ? "Tambah langkah" : "Simpan perubahan"}</button>
+    </div>
+  </div>
+</form>

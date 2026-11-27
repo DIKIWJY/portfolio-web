@@ -1,0 +1,118 @@
+---
+import { icons } from "@/lib/icons";
+import { CERT_KINDS } from "@/lib/types";
+import type { CertificateInput } from "@/lib/admin";
+
+interface Props {
+  values: CertificateInput;
+  imageUrl: string | null;
+  errors?: Record<string, string>;
+  isNew: boolean;
+}
+
+const { values, imageUrl, errors = {}, isNew } = Astro.props;
+---
+
+<form method="post" enctype="multipart/form-data" novalidate style="max-width:760px">
+  {errors.form && <div class="alert" role="alert">{errors.form}</div>}
+
+  <div class="stack-v">
+    <section class="panel">
+      <div class="panel-body stack-v">
+        <div>
+          <h2 class="section-title">Detail sertifikat</h2>
+          <p class="section-sub">Penghargaan (juara, proyek terbaik) tampil dengan lencana emas. Pelatihan dan kursus tampil biasa.</p>
+        </div>
+
+        <div class="field">
+          <label for="title">Nama sertifikat atau penghargaan</label>
+          <input class="input" id="title" name="title" value={values.title} maxlength="160" placeholder="Juara 1 Hackathon Nasional 2025" aria-invalid={errors.title ? "true" : undefined} />
+          {errors.title && <span class="err">{errors.title}</span>}
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="issuer">Penyelenggara</label>
+            <input class="input" id="issuer" name="issuer" value={values.issuer} maxlength="160" placeholder="Dicoding Indonesia" />
+          </div>
+          <div class="field">
+            <label for="issued_at">Waktu</label>
+            <input class="input" id="issued_at" name="issued_at" value={values.issued_at} maxlength="40" placeholder="September 2025" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="kind">Jenis</label>
+          <select class="select" id="kind" name="kind">
+            {CERT_KINDS.map((k) => <option value={k} selected={values.kind === k}>{k}</option>)}
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="description">Keterangan singkat</label>
+          <textarea class="textarea" id="description" name="description" maxlength="400" style="min-height:96px" placeholder="Apa yang dibahas atau apa yang Anda kerjakan.">{values.description}</textarea>
+        </div>
+
+        <div class="field">
+          <label for="verify_url">Link verifikasi</label>
+          <input class="input" id="verify_url" name="verify_url" type="url" value={values.verify_url} placeholder="https://www.dicoding.com/certificates/..." aria-invalid={errors.verify_url ? "true" : undefined} />
+          {errors.verify_url ? <span class="err">{errors.verify_url}</span> : <span class="hint">Opsional. Menampilkan tautan "Verifikasi" di kartu.</span>}
+        </div>
+
+        <div class="field">
+          <span class="label-like">Gambar sertifikat</span>
+          {imageUrl && <img src={imageUrl} alt="" style="max-width:260px;border-radius:10px;border:1px solid var(--line)" />}
+          <label class="dropzone" id="dropzone">
+            <input type="file" name="image" id="image" accept="image/jpeg,image/png,image/webp,image/avif" />
+            <Fragment set:html={icons.image} />
+            <strong style="color:var(--text)" id="dz-title">Pilih atau seret gambar</strong>
+            <span>JPG, PNG, WebP, AVIF. Maksimal 4 MB. Tanpa gambar, kartu memakai ikon.</span>
+          </label>
+          {errors.image && <span class="err">{errors.image}</span>}
+          {
+            imageUrl && (
+              <label class="switch" style="margin-top:4px">
+                <input type="checkbox" name="remove_image" />
+                <span class="t">Hapus gambar<span class="d">Kartu kembali memakai ikon.</span></span>
+              </label>
+            )
+          }
+        </div>
+
+        <label class="switch">
+          <input type="checkbox" name="published" checked={values.published} />
+          <span class="t">Tampilkan di situs<span class="d">Matikan untuk menyimpannya sebagai draf.</span></span>
+        </label>
+      </div>
+    </section>
+
+    <div class="savebar" style="justify-content:flex-end">
+      <a class="btn" href="/admin/certificates" style="flex:none">Batal</a>
+      <button class="btn btn-primary" type="submit" style="flex:none">{isNew ? "Tambah sertifikat" : "Simpan perubahan"}</button>
+    </div>
+  </div>
+</form>
+
+<script>
+  const input = document.getElementById("image") as HTMLInputElement | null;
+  const title = document.getElementById("dz-title");
+  const zone = document.getElementById("dropzone");
+  input?.addEventListener("change", () => {
+    const f = input.files?.[0];
+    if (title) title.textContent = f ? f.name : "Pilih atau seret gambar";
+  });
+  zone?.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    zone.classList.add("drag");
+  });
+  zone?.addEventListener("dragleave", () => zone.classList.remove("drag"));
+  zone?.addEventListener("drop", (e) => {
+    e.preventDefault();
+    zone.classList.remove("drag");
+    const files = (e as DragEvent).dataTransfer?.files;
+    if (input && files && files.length) {
+      input.files = files;
+      input.dispatchEvent(new Event("change"));
+    }
+  });
+</script>

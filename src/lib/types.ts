@@ -22,6 +22,16 @@ export interface SiteSettings {
   about: string;
   highlights: Highlight[];
   skills: SkillGroup[];
+  /** Nomor WhatsApp, hanya angka dengan kode negara (mis. 6281234567890). */
+  whatsapp: string;
+  /** Foto untuk ID card di hero. Kosong = siluet bawaan. */
+  avatar_url: string;
+  /** Kata yang diketik bergantian di hero, dipisah koma. */
+  typed_words: string;
+  contact_heading: string;
+  contact_copy: string;
+  process_title: string;
+  process_lede: string;
 }
 
 export interface Project {
@@ -54,6 +64,35 @@ export interface Experience {
   period: string;
   is_current: boolean;
   summary: string;
+  published: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProcessStep {
+  id: string;
+  title: string;
+  body: string;
+  tools: string[];
+  published: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export const CERT_KINDS = ["Penghargaan", "Pelatihan"] as const;
+export type CertKind = (typeof CERT_KINDS)[number];
+
+export interface Certificate {
+  id: string;
+  title: string;
+  issuer: string;
+  issued_at: string;
+  kind: CertKind;
+  description: string;
+  image_url: string | null;
+  verify_url: string;
   published: boolean;
   sort_order: number;
   created_at: string;

@@ -1,0 +1,38 @@
+---
+import AdminLayout from "@/layouts/AdminLayout.astro";
+import ProcessForm from "@/components/admin/ProcessForm.astro";
+import { icons } from "@/lib/icons";
+import { saveProcessStep, type ProcessInput } from "@/lib/admin";
+import type { ProcessStep } from "@/lib/types";
+
+const { supabase } = Astro.locals;
+const { id } = Astro.params;
+
+const { data } = await supabase.from("process_steps").select("*").eq("id", id ?? "").maybeSingle();
+const item = data as ProcessStep | null;
+if (!item) return Astro.redirect("/admin/process");
+
+let values: ProcessInput = { ...item };
+let errors: Record<string, string> = {};
+
+if (Astro.request.method === "POST") {
+  const result = await saveProcessStep(supabase, await Astro.request.formData(), item);
+  if (result.ok) return Astro.redirect("/admin/process?ok=process-saved");
+  values = result.values;
+  errors = result.errors;
+}
+---
+
+<AdminLayout title={`Edit: ${item.title}`} active="process">
+  <a class="back" href="/admin/process">
+    <Fragment set:html={icons.arrowLeft} />
+    Semua langkah
+  </a>
+  <div class="page-head">
+    <div>
+      <h1>Edit langkah</h1>
+      <p class="lede">{item.title}</p>
+    </div>
+  </div>
+  <ProcessForm values={values} errors={errors} isNew={false} />
+</AdminLayout>
