@@ -10,7 +10,7 @@ interface Props {
 const { values, errors = {}, isNew } = Astro.props;
 ---
 
-<form method="post" novalidate style="max-width:760px">
+<form method="post" novalidate class="form-wide">
   {errors.form && <div class="alert" role="alert">{errors.form}</div>}
 
   <div class="stack-v">

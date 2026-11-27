@@ -13,7 +13,7 @@ interface Props {
 const { values, imageUrl, errors = {}, isNew } = Astro.props;
 ---
 
-<form method="post" enctype="multipart/form-data" novalidate style="max-width:760px">
+<form method="post" enctype="multipart/form-data" novalidate class="form-wide">
   {errors.form && <div class="alert" role="alert">{errors.form}</div>}
 
   <div class="stack-v">

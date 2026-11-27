@@ -114,6 +114,25 @@ const doneCount = checks.filter((c) => c.done).length;
     <div class="figure"><b>{unread}</b><span>Pesan belum dibaca</span></div>
   </div>
 
+  <div class="quick">
+    <a href="/admin/projects/new">
+      <span class="qi"><Fragment set:html={icons.projects} /></span>
+      <span>Tambah proyek<small>Studi kasus baru</small></span>
+    </a>
+    <a href="/admin/certificates/new">
+      <span class="qi"><Fragment set:html={icons.award} /></span>
+      <span>Tambah sertifikat<small>Penghargaan atau pelatihan</small></span>
+    </a>
+    <a href="/admin/experience/new">
+      <span class="qi"><Fragment set:html={icons.briefcase} /></span>
+      <span>Tambah pengalaman<small>Kerja, magang, organisasi</small></span>
+    </a>
+    <a href="/admin/settings">
+      <span class="qi"><Fragment set:html={icons.settings} /></span>
+      <span>Edit profil<small>WhatsApp, foto, teks</small></span>
+    </a>
+  </div>
+
   <div class="cols">
     <section class="panel">
       <div class="panel-head">

@@ -1461,3 +1461,124 @@ html.admin {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   }
 }
+
+/* ---------- form selebar layar ---------- */
+.form-wide {
+  width: 100%;
+  max-width: none;
+}
+.form-wide .panel-body {
+  padding: 22px 24px;
+}
+@media (min-width: 1280px) {
+  /* Profil panjang: dua kolom supaya tidak menjulur ke bawah */
+  .form-cols > .stack-v {
+    display: block;
+    column-count: 2;
+    column-gap: 20px;
+  }
+  .form-cols > .stack-v > .panel {
+    break-inside: avoid;
+    margin-bottom: 20px;
+  }
+  .form-cols > .stack-v > .savebar,
+  .form-cols > .stack-v > .alert {
+    column-span: all;
+  }
+}
+
+/* =====================================================================
+   Tahap 3: poles panel, saklar, dan aksi cepat
+   ===================================================================== */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-title::before {
+  content: "";
+  width: 3px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent);
+}
+.section-sub {
+  margin-bottom: 0;
+}
+/* judul panel menjadi pita header di bagian atas kartu */
+.form-wide .panel-body.stack-v > div:first-child:has(> .section-title) {
+  margin: -22px -24px 4px;
+  padding: 16px 24px 15px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, #ffffff07, transparent);
+  border-radius: 16px 16px 0 0;
+}
+.form-wide .section-sub {
+  margin: 4px 0 0;
+}
+.field .hint {
+  line-height: 1.5;
+}
+
+/* saklar menjadi kartu kecil */
+.switch {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-2);
+  transition: border-color 0.15s, background 0.15s;
+}
+.switch:hover {
+  border-color: var(--line-strong);
+}
+.switch:has(input:checked) {
+  border-color: var(--accent-25);
+  background: color-mix(in oklab, var(--accent) 6%, var(--panel-2));
+}
+
+/* aksi cepat di Ringkasan */
+.quick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.quick a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--panel);
+  font-weight: 500;
+  transition: border-color 0.2s, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background 0.2s;
+}
+.quick a:hover {
+  border-color: var(--accent-25);
+  background: color-mix(in oklab, var(--accent) 6%, var(--panel));
+  transform: translateY(-2px);
+}
+.quick .qi {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid var(--accent-25);
+  background: var(--accent-12);
+  color: var(--accent);
+}
+.quick small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+@media (min-width: 1280px) {
+  .form-cols > .stack-v > .savebar {
+    margin-top: 6px;
+  }
+}
